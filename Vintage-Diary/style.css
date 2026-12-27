@@ -1708,6 +1708,78 @@ body {
     gap: 6px;
 }
 
+/* ============ LETTERS TO MY FUTURE SELF ============ */
+.letter-form {
+    padding: 24px;
+    margin-bottom: 26px;
+    background: linear-gradient(155deg, rgba(255, 249, 236, 0.7), rgba(240, 224, 194, 0.62));
+    border: 1px solid rgba(114, 80, 47, 0.4);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.letter-form-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.letter-field-grow {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.letter-field-date {
+    flex: 0 0 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.letter-form input[type="text"],
+.letter-form input[type="date"],
+.letter-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: rgba(255, 252, 245, 0.88);
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    border-radius: 2px;
+}
+
+.letter-form textarea {
+    font-family: "Caveat", cursive;
+    font-size: 23px;
+    color: #263e70;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.letter-form input:focus,
+.letter-form textarea:focus {
+    outline: 2px solid #8c5e33;
+    outline-offset: 1px;
+}
+
+.letter-form-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+    .letter-field-date {
+        flex: 1 1 100%;
+    }
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

@@ -181,7 +181,10 @@
                                 </div>
                                 <h3 class="favorite-card-title">${safeTitle}</h3>
                                 <p class="favorite-card-date">${safeDate}</p>
-                                <div class="favorite-card-actions" data-fav-actions="${safeId}"></div>
+                                <div class="favorite-card-actions">
+                                    <button type="button" class="btn-primary btn-sm" data-action="fav-open-scrapbook" data-id="${safeId}">View in Scrapbook</button>
+                                    <button type="button" class="btn-secondary btn-sm" data-action="fav-remove-scrapbook" data-id="${safeId}" title="Remove from favorites without deleting the photo">Remove</button>
+                                </div>
                             </article>
                         `;
                     }
@@ -195,12 +198,61 @@
                             <p class="favorite-card-date">${safeDate}</p>
                             <p class="favorite-card-preview">${storage.escapeHTML(item.preview)}</p>
                             ${tagsHtml}
-                            <div class="favorite-card-actions" data-fav-actions="${safeId}"></div>
+                            <div class="favorite-card-actions">
+                                <button type="button" class="btn-primary btn-sm" data-action="fav-open-diary" data-id="${safeId}">Open Entry</button>
+                                <button type="button" class="btn-secondary btn-sm" data-action="fav-remove-diary" data-id="${safeId}" title="Remove bookmark without deleting the entry">Remove</button>
+                            </div>
                         </article>
                     `;
                 }).join("")}
             </div>
         `;
+        bindFavoriteCardActions(host);
+    }
+
+    function bindFavoriteCardActions(host) {
+        const diaryApp = root.VintageDiary && root.VintageDiary.diaryApp;
+        const scrapbook = root.VintageDiary && root.VintageDiary.scrapbook;
+        const storage = getStorage();
+
+        host.querySelectorAll("[data-action='fav-open-diary']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (diaryApp && !diaryApp.openEntryById(btn.dataset.id)) {
+                    storage.showToast("Could not find that diary entry.", "error");
+                }
+            });
+        });
+
+        host.querySelectorAll("[data-action='fav-open-scrapbook']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (diaryApp) {
+                    diaryApp.navigateTo("scrapbook");
+                }
+            });
+        });
+
+        host.querySelectorAll("[data-action='fav-remove-diary']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (!diaryApp) return;
+                // Only clear favorite flag; original diary entry stays intact
+                const ok = diaryApp.updateEntryFavorite(btn.dataset.id, false);
+                if (ok) {
+                    storage.showToast("Removed from Favorites. Original entry is preserved.", "info");
+                }
+            });
+        });
+
+        host.querySelectorAll("[data-action='fav-remove-scrapbook']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (!scrapbook) return;
+                // Only clear favorite flag; original scrapbook memory stays intact
+                const res = scrapbook.updateMemoryFavorite(btn.dataset.id, false);
+                if (res && res.ok) {
+                    storage.showToast("Removed from Favorites. Original memory is preserved.", "info");
+                    renderFavorites();
+                }
+            });
+        });
     }
 
     function init() {

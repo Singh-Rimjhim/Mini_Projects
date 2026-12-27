@@ -64,10 +64,9 @@
             </button>
         </div>
     </main>
-    <script src="script.js"></script>
 
     <!-- Scrapbook Memories -->
-    <section id="scrapbook" class="scrapbook hidden">
+    <section id="scrapbook" class="scrapbook hidden" aria-label="Scrapbook Memories">
         <div class="scrapbook-header">
             <p class="scrapbook-subtitle">Little moments, forever memories</p>
             <h2>My Scrapbook</h2>
@@ -87,5 +86,9 @@
         </button>
     </section>
 
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="js/storage.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>

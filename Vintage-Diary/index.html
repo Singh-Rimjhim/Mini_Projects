@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>My Vintage Diary</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"   rel="stylesheet">
+</head>
+<body>
+      <!-- Opening Page -->
+    <section id="cover" class="cover">
+        <div class="cover-content">
+            <div class="small-text">
+                A collection of my thoughts!!
+            </div>
+            <h1>My Diary</h1>
+            <div class="leaf">𓍢ִ໋🌷͙֒</div>
+            <p class="quote">
+                "A Paper has more patience than a human,<br>
+                It can be your best friend."
+            </p>
+            <button id="openDiary">Open My Diary</button>
+        </div>
+    </section>
+    <main id="diary" class="diary hidden">
+        <div class="book">
+            <div class="page" id="page">
+                <div class="page-inner">
+                    <div class="date" id="date"></div>
+
+                    <input type="text" id="heading" placeholder="Write your heading...">
+                    <div class="heading-line"></div>
+                    <textarea id="entry" placeholder="My Emotions..."></textarea>
+                    <div class="page-footer">
+                        <button id="deletePage">
+                            🗑
+                        </button>
+                        <span id="pageNumber">
+                            Page 01
+                        </span>
+                        <button id="savePage">
+                            ✓
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button id="previous">
+                Previous
+            </button>
+            <button id="newPage">
+                + New Page
+            </button>
+            <button id="next">
+                Next →
+            </button>
+        </div>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -70,6 +70,27 @@
             });
         }
 
+        if (opts.dateFrom) {
+            results = results.filter((item) => (item.isoDate || "") >= opts.dateFrom);
+        }
+        if (opts.dateTo) {
+            results = results.filter((item) => (item.isoDate || "") <= opts.dateTo);
+        }
+
+        const sortBy = opts.sortBy || "newest";
+        results.sort((a, b) => {
+            if (sortBy === "oldest") {
+                return (a.isoDate || "").localeCompare(b.isoDate || "") || (a.updatedAt || "").localeCompare(b.updatedAt || "");
+            }
+            if (sortBy === "title") {
+                const ta = (a.heading || "Untitled Entry").toLowerCase();
+                const tb = (b.heading || "Untitled Entry").toLowerCase();
+                return ta.localeCompare(tb);
+            }
+            // newest first
+            return (b.isoDate || "").localeCompare(a.isoDate || "") || (b.updatedAt || "").localeCompare(a.updatedAt || "");
+        });
+
         return results;
     }
 
@@ -91,7 +112,26 @@
                     >
                     <button type="button" id="libraryClearSearch" class="btn-secondary btn-sm">Clear</button>
                 </div>
-                <div id="libraryFiltersExtra" class="library-filters-extra"></div>
+                <div id="libraryFiltersExtra" class="library-filters-extra">
+                    <label class="inline-field">
+                        <span>Sort</span>
+                        <select id="librarySortSelect" aria-label="Sort diary entries">
+                            <option value="newest" ${state.sortBy === "newest" ? "selected" : ""}>Newest first</option>
+                            <option value="oldest" ${state.sortBy === "oldest" ? "selected" : ""}>Oldest first</option>
+                            <option value="title" ${state.sortBy === "title" ? "selected" : ""}>Title A–Z</option>
+                        </select>
+                    </label>
+                    <label class="inline-field">
+                        <span>From</span>
+                        <input type="date" id="libraryDateFrom" value="${storage.escapeHTML(state.dateFrom)}" aria-label="Filter from date">
+                    </label>
+                    <label class="inline-field">
+                        <span>To</span>
+                        <input type="date" id="libraryDateTo" value="${storage.escapeHTML(state.dateTo)}" aria-label="Filter to date">
+                    </label>
+                    <button type="button" id="libraryResetFilters" class="btn-secondary btn-sm">Reset Filters</button>
+                </div>
+                <div id="libraryTagFilterHost" class="library-tag-filter-host"></div>
             </div>
         `;
 
@@ -108,6 +148,38 @@
                 state.query = "";
                 if (searchInput) searchInput.value = "";
                 renderList();
+            });
+        }
+        const sortSelect = document.getElementById("librarySortSelect");
+        if (sortSelect) {
+            sortSelect.addEventListener("change", () => {
+                state.sortBy = sortSelect.value;
+                renderList();
+            });
+        }
+        const fromInput = document.getElementById("libraryDateFrom");
+        if (fromInput) {
+            fromInput.addEventListener("change", () => {
+                state.dateFrom = fromInput.value;
+                renderList();
+            });
+        }
+        const toInput = document.getElementById("libraryDateTo");
+        if (toInput) {
+            toInput.addEventListener("change", () => {
+                state.dateTo = toInput.value;
+                renderList();
+            });
+        }
+        const resetBtn = document.getElementById("libraryResetFilters");
+        if (resetBtn) {
+            resetBtn.addEventListener("click", () => {
+                state.query = "";
+                state.sortBy = "newest";
+                state.dateFrom = "";
+                state.dateTo = "";
+                state.selectedTag = "";
+                refresh();
             });
         }
     }

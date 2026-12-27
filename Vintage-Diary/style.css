@@ -1514,6 +1514,32 @@ body {
     outline-offset: 1px;
 }
 
+.library-filters-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.inline-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #5c3f24;
+}
+
+.inline-field select,
+.inline-field input[type="date"] {
+    padding: 6px 8px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: rgba(255, 250, 240, 0.88);
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 12.5px;
+    border-radius: 2px;
+}
+
 .library-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

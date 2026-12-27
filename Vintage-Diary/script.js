@@ -97,6 +97,39 @@ function getDate(dateObj) {
         }
     );
 }
+const diaryTagsList = document.getElementById("diaryTagsList");
+const diaryTagInput = document.getElementById("diaryTagInput");
+
+function renderCurrentPageTags() {
+    if (!diaryTagsList || !pages[currentPage]) return;
+    const tags = Array.isArray(pages[currentPage].tags) ? pages[currentPage].tags : [];
+    diaryTagsList.innerHTML = tags.map((tag) => {
+        const safe = storageApi.escapeHTML(tag);
+        return `<span class="tag-pill">${safe}<button type="button" class="tag-remove-btn" data-remove-tag="${safe}" aria-label="Remove tag ${safe}">×</button></span>`;
+    }).join("");
+    diaryTagsList.querySelectorAll("[data-remove-tag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.dataset.removeTag;
+            const currentTags = pages[currentPage].tags || [];
+            updateEntryTags(pages[currentPage].id, currentTags.filter((t) => t !== target));
+            renderCurrentPageTags();
+        });
+    });
+}
+
+if (diaryTagInput) {
+    diaryTagInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== ",") return;
+        event.preventDefault();
+        const raw = diaryTagInput.value.replace(/,/g, "").trim();
+        if (!raw || !pages[currentPage]) return;
+        const nextTags = [...(pages[currentPage].tags || []), raw];
+        updateEntryTags(pages[currentPage].id, nextTags);
+        diaryTagInput.value = "";
+        renderCurrentPageTags();
+    });
+}
+
 /*-------------DISPLAY PAGE---------------- */
 function displayPage() {
     const current = pages[currentPage];
@@ -106,6 +139,7 @@ function displayPage() {
     date.textContent = current.date;
     pageNumber.textContent =
         `Page ${String(currentPage + 1).padStart(2, "0")} / ${String(pages.length).padStart(2, "0")}`;
+    renderCurrentPageTags();
     document.dispatchEvent(new CustomEvent("vintage:page-displayed", { detail: { page: current, index: currentPage } }));
 }
 /*--------------SAVE----------------*/

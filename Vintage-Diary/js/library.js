@@ -76,6 +76,12 @@
         if (opts.dateTo) {
             results = results.filter((item) => (item.isoDate || "") <= opts.dateTo);
         }
+        if (opts.selectedTag) {
+            const targetTag = String(opts.selectedTag).toLowerCase();
+            results = results.filter((item) =>
+                Array.isArray(item.tags) && item.tags.some((t) => String(t).toLowerCase() === targetTag)
+            );
+        }
 
         const sortBy = opts.sortBy || "newest";
         results.sort((a, b) => {
@@ -247,8 +253,36 @@
         `;
     }
 
+    function renderTagFilters() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("libraryTagFilterHost");
+        if (!host) return;
+        const storage = getStorage();
+        const tags = extractAllTags(getEntries());
+        if (tags.length === 0) {
+            host.innerHTML = `<span class="tags-empty-hint">Tip: Add tags on any diary page to categorize entries here.</span>`;
+            return;
+        }
+        host.innerHTML = `
+            <button type="button" class="filter-chip ${!state.selectedTag ? "active" : ""}" data-filter-tag="">All Tags</button>
+            ${tags.map((tag) => {
+                const safe = storage.escapeHTML(tag);
+                const active = state.selectedTag === tag;
+                return `<button type="button" class="filter-chip ${active ? "active" : ""}" data-filter-tag="${safe}">#${safe}</button>`;
+            }).join("")}
+        `;
+        host.querySelectorAll("[data-filter-tag]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.selectedTag = btn.dataset.filterTag;
+                renderTagFilters();
+                renderList();
+            });
+        });
+    }
+
     function refresh() {
         renderControls();
+        renderTagFilters();
         renderList();
     }
 
@@ -261,14 +295,17 @@
         }
         state.initialized = true;
         renderControls();
+        renderTagFilters();
         renderList();
         document.addEventListener("vintage:data-changed", (event) => {
             if (!event.detail || event.detail.source === "diary") {
+                renderTagFilters();
                 renderList();
             }
         });
         document.addEventListener("vintage:view-changed", (event) => {
             if (event.detail && event.detail.view === "library") {
+                renderTagFilters();
                 renderList();
             }
         });

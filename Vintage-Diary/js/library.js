@@ -56,21 +56,94 @@
         return app ? app.getPages() : [];
     }
 
+    function filterAndSortEntries(entries, options) {
+        const opts = options || {};
+        const query = String(opts.query || "").trim().toLowerCase();
+        let results = (entries || []).slice();
+
+        if (query) {
+            results = results.filter((item) => {
+                const title = String(item.heading || "").toLowerCase();
+                const body = String(item.entry || "").toLowerCase();
+                const tags = Array.isArray(item.tags) ? item.tags.join(" ").toLowerCase() : "";
+                return title.includes(query) || body.includes(query) || tags.includes(query);
+            });
+        }
+
+        return results;
+    }
+
+    function renderControls() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("libraryControlsHost");
+        if (!host) return;
+        const storage = getStorage();
+
+        host.innerHTML = `
+            <div class="library-controls">
+                <div class="library-search-row">
+                    <input
+                        type="search"
+                        id="librarySearchInput"
+                        placeholder="Search by title, content, or tag..."
+                        value="${storage.escapeHTML(state.query)}"
+                        aria-label="Search diary entries"
+                    >
+                    <button type="button" id="libraryClearSearch" class="btn-secondary btn-sm">Clear</button>
+                </div>
+                <div id="libraryFiltersExtra" class="library-filters-extra"></div>
+            </div>
+        `;
+
+        const searchInput = document.getElementById("librarySearchInput");
+        if (searchInput) {
+            searchInput.addEventListener("input", () => {
+                state.query = searchInput.value;
+                renderList();
+            });
+        }
+        const clearBtn = document.getElementById("libraryClearSearch");
+        if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+                state.query = "";
+                if (searchInput) searchInput.value = "";
+                renderList();
+            });
+        }
+    }
+
     function renderList() {
         if (typeof document === "undefined") return;
         const host = document.getElementById("libraryListHost");
         const countEl = document.getElementById("libraryCount");
         if (!host) return;
         const storage = getStorage();
-        const entries = getEntries();
+        const allEntries = getEntries();
+        const entries = filterAndSortEntries(allEntries, {
+            query: state.query,
+            sortBy: state.sortBy,
+            dateFrom: state.dateFrom,
+            dateTo: state.dateTo,
+            selectedTag: state.selectedTag
+        });
 
         if (countEl) {
-            const total = entries.length;
-            countEl.textContent = total === 1 ? "1 saved entry" : `${total} saved entries`;
+            const total = allEntries.length;
+            const shown = entries.length;
+            if (shown === total) {
+                countEl.textContent = total === 1 ? "1 saved entry" : `${total} saved entries`;
+            } else {
+                countEl.textContent = `Showing ${shown} of ${total} entries`;
+            }
+        }
+
+        if (allEntries.length === 0) {
+            host.innerHTML = `<p class="scrapbook-empty">Your diary pages will appear here once you write your first entry.</p>`;
+            return;
         }
 
         if (entries.length === 0) {
-            host.innerHTML = `<p class="scrapbook-empty">Your diary pages will appear here once you write your first entry.</p>`;
+            host.innerHTML = `<p class="scrapbook-empty">No diary entries match your search or filters.</p>`;
             return;
         }
 
@@ -103,6 +176,7 @@
     }
 
     function refresh() {
+        renderControls();
         renderList();
     }
 
@@ -114,15 +188,16 @@
             return;
         }
         state.initialized = true;
-        refresh();
+        renderControls();
+        renderList();
         document.addEventListener("vintage:data-changed", (event) => {
             if (!event.detail || event.detail.source === "diary") {
-                refresh();
+                renderList();
             }
         });
         document.addEventListener("vintage:view-changed", (event) => {
             if (event.detail && event.detail.view === "library") {
-                refresh();
+                renderList();
             }
         });
     }
@@ -131,6 +206,7 @@
         getWordCount,
         getPreviewText,
         extractAllTags,
+        filterAndSortEntries,
         renderList,
         refresh,
         init

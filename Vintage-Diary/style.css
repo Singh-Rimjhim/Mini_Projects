@@ -1481,6 +1481,39 @@ body {
 }
 
 /* ============ DIARY LIBRARY ============ */
+.library-controls {
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    background: rgba(255, 248, 232, 0.45);
+    border: 1px solid rgba(114, 80, 47, 0.35);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.library-search-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.library-search-row input[type="search"] {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: rgba(255, 250, 240, 0.88);
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    border-radius: 2px;
+}
+
+.library-search-row input:focus {
+    outline: 2px solid #8c5e33;
+    outline-offset: 1px;
+}
+
 .library-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

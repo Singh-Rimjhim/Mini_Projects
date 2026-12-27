@@ -197,6 +197,26 @@
         <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
     </section>
 
+    <aside id="ambientPlayer" class="ambient-player hidden" aria-label="Ambient music player">
+        <div class="ambient-controls">
+            <button type="button" id="ambientPrevBtn" class="ambient-btn" aria-label="Previous track" title="Previous">⏮</button>
+            <button type="button" id="ambientPlayBtn" class="ambient-btn ambient-play" aria-label="Play ambient audio" aria-pressed="false" title="Play / Pause (Alt+M)">▶</button>
+            <button type="button" id="ambientNextBtn" class="ambient-btn" aria-label="Next track" title="Next">⏭</button>
+        </div>
+        <div class="ambient-track-info">
+            <span id="ambientTrackTitle" class="ambient-track-title">Diary Theme</span>
+            <span id="ambientStatus" class="ambient-status" aria-live="polite">Paused</span>
+        </div>
+        <div class="ambient-volume-group">
+            <button type="button" id="ambientMuteBtn" class="ambient-btn" aria-label="Mute audio" title="Mute">🔊</button>
+            <input type="range" id="ambientVolume" min="0" max="100" value="45" aria-label="Ambient audio volume">
+        </div>
+        <label class="ambient-upload-btn" title="Load your own audio file">
+            + Audio
+            <input type="file" id="ambientFileInput" accept="audio/*" class="sr-only">
+        </label>
+    </aside>
+
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="js/storage.js"></script>
@@ -204,6 +224,7 @@
     <script src="js/moods.js"></script>
     <script src="js/library.js"></script>
     <script src="js/letters.js"></script>
+    <script src="js/ambient.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

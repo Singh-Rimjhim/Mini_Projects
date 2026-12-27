@@ -69,12 +69,16 @@ function persistDiaryPages() {
 let pages = loadDiaryPages();
 let currentPage = 0;
 const appNav = document.getElementById("appNav");
+const ambientPlayerEl = document.getElementById("ambientPlayer");
 /*  OPEN DIARY */
 openDiary.addEventListener("click", () => {
     cover.classList.add("open");
     setTimeout(() => {
         if (appNav) {
             appNav.classList.remove("hidden");
+        }
+        if (ambientPlayerEl) {
+            ambientPlayerEl.classList.remove("hidden");
         }
         navigateTo("diary");
     }, 700);
@@ -361,4 +365,7 @@ if (window.VintageDiary && window.VintageDiary.library) {
 }
 if (window.VintageDiary && window.VintageDiary.letters) {
     window.VintageDiary.letters.init();
+}
+if (window.VintageDiary && window.VintageDiary.ambient) {
+    window.VintageDiary.ambient.init();
 }

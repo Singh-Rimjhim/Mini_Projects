@@ -1950,6 +1950,158 @@ body {
     }
 }
 
+/* ============ AMBIENT MUSIC PLAYER ============ */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.ambient-player {
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    z-index: 85;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 14px;
+    max-width: calc(100vw - 20px);
+    background: rgba(38, 23, 15, 0.94);
+    border: 1px solid rgba(197, 155, 109, 0.55);
+    border-radius: 999px;
+    color: #edd5ae;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+}
+
+.ambient-player.hidden {
+    display: none;
+}
+
+.ambient-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ambient-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(215, 186, 141, 0.45);
+    background: transparent;
+    color: #edd5ae;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+}
+
+.ambient-btn:hover {
+    background: rgba(215, 186, 141, 0.22);
+}
+
+.ambient-btn:focus-visible,
+.ambient-upload-btn:focus-within {
+    outline: 2px solid #f0d7ae;
+    outline-offset: 2px;
+}
+
+.ambient-play {
+    background: #d7ba8d;
+    color: #362215;
+    border-color: #ead6b4;
+}
+
+.ambient-play:hover {
+    background: #edd5ae;
+}
+
+.ambient-track-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 110px;
+    max-width: 220px;
+}
+
+.ambient-track-title {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ambient-status {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    color: #c9ab7e;
+}
+
+.ambient-volume-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#ambientVolume {
+    width: 72px;
+    accent-color: #d7ba8d;
+    cursor: pointer;
+}
+
+.ambient-upload-btn {
+    white-space: nowrap;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(215, 186, 141, 0.45);
+    color: #edd5ae;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.ambient-upload-btn:hover {
+    background: rgba(215, 186, 141, 0.2);
+}
+
+.diary {
+    padding-bottom: 58px;
+}
+
+.vintage-panel,
+.scrapbook {
+    height: calc(100vh - 130px);
+}
+
+@media (max-width: 680px) {
+    .ambient-player {
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 16px;
+    }
+
+    .ambient-volume-group input[type="range"] {
+        width: 50px;
+    }
+
+    .ambient-track-info {
+        max-width: 120px;
+        min-width: 80px;
+    }
+
+    .vintage-panel,
+    .scrapbook {
+        height: calc(100vh - 118px);
+    }
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

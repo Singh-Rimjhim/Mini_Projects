@@ -71,6 +71,23 @@
         return ok;
     }
 
+    function toggleMemoryFavorite(id) {
+        const scrapbook = root.VintageDiary && root.VintageDiary.scrapbook;
+        if (!scrapbook) return false;
+        const target = scrapbook.getMemories().find((m) => m.id === id);
+        if (!target) return false;
+        const nextVal = !target.favorite;
+        const res = scrapbook.updateMemoryFavorite(id, nextVal);
+        if (res && res.ok) {
+            getStorage().showToast(nextVal ? "Memory added to Favorites." : "Removed from Favorites.", "info");
+            if (typeof document !== "undefined") {
+                document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "scrapbook" } }));
+            }
+            return true;
+        }
+        return false;
+    }
+
     function syncDiaryPageFavButton() {
         if (typeof document === "undefined") return;
         const btn = document.getElementById("favoritePageBtn");
@@ -112,6 +129,7 @@
         collectFavorites,
         filterFavoritesByType,
         toggleDiaryFavorite,
+        toggleMemoryFavorite,
         init
     };
 

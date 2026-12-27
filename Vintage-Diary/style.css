@@ -2220,6 +2220,17 @@ body.focus-mode #entry {
     color: #fff6de;
 }
 
+.fav-heart-btn.is-favorite {
+    color: #9e2f38;
+    background: rgba(214, 108, 118, 0.22);
+    border-color: #b54852;
+}
+
+.fav-heart-btn.is-favorite:hover {
+    background: #8f2630;
+    color: #fff0f1;
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

@@ -367,6 +367,7 @@
                     <div class="polaroid-card-meta">
                         <span class="polaroid-date">${safeDate}</span>
                         <div class="polaroid-card-actions">
+                            <button type="button" class="icon-btn fav-heart-btn ${memory.favorite ? "is-favorite" : ""}" data-action="toggle-fav-memory" data-id="${safeId}" aria-label="${memory.favorite ? "Remove memory from favorites" : "Add memory to favorites"}" aria-pressed="${memory.favorite ? "true" : "false"}" title="${memory.favorite ? "Unfavorite" : "Favorite"}">${memory.favorite ? "♥" : "♡"}</button>
                             <button type="button" class="icon-btn" data-action="edit-memory" data-id="${safeId}" aria-label="Edit memory caption and date" title="Edit">✎</button>
                             <button type="button" class="icon-btn icon-btn-danger" data-action="delete-memory" data-id="${safeId}" aria-label="Delete memory" title="Delete">🗑</button>
                         </div>
@@ -380,6 +381,17 @@
 
     function bindGalleryEvents(gallery) {
         const storage = getStorage();
+        gallery.querySelectorAll("[data-action='toggle-fav-memory']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const id = btn.dataset.id;
+                if (root.VintageDiary && root.VintageDiary.favorites) {
+                    root.VintageDiary.favorites.toggleMemoryFavorite(id);
+                } else {
+                    const current = state.memories.find((m) => m.id === id);
+                    if (current) updateMemoryFavorite(id, !current.favorite);
+                }
+            });
+        });
         gallery.querySelectorAll("[data-action='edit-memory']").forEach((btn) => {
             btn.addEventListener("click", () => {
                 state.editingId = btn.dataset.id;

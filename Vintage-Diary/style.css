@@ -1439,6 +1439,36 @@ body {
     flex-shrink: 0;
 }
 
+.mood-inline-edit {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mood-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mood-inline-edit select,
+.mood-inline-edit textarea {
+    padding: 7px 10px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: #fffaf0;
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    border-radius: 2px;
+}
+
+.mood-inline-edit textarea {
+    width: 100%;
+    resize: vertical;
+}
+
 @media (max-width: 600px) {
     .mood-entry-card {
         flex-direction: column;

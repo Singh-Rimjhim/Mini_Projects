@@ -236,6 +236,36 @@
         }
     }
 
+    function updateMoodRecord(entries, id, patch) {
+        const index = entries.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Mood entry not found.", entries };
+        }
+        const current = entries[index];
+        const nextMood = patch.mood !== undefined ? String(patch.mood).trim() : current.mood;
+        const nextNote = patch.note !== undefined ? String(patch.note).trim() : current.note;
+        const check = validateMoodInput({ mood: nextMood, note: nextNote });
+        if (!check.ok) {
+            return { ok: false, error: check.error, entries };
+        }
+        const nextList = entries.slice();
+        nextList[index] = {
+            ...current,
+            mood: nextMood,
+            note: nextNote,
+            updatedAt: new Date().toISOString()
+        };
+        return { ok: true, error: null, entries: nextList, record: nextList[index] };
+    }
+
+    function deleteMoodRecord(entries, id) {
+        const index = entries.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Mood entry not found.", entries };
+        }
+        return { ok: true, error: null, entries: entries.filter((item) => item.id !== id) };
+    }
+
     function renderHistory() {
         if (typeof document === "undefined") return;
         const host = document.getElementById("moodHistoryHost");
@@ -270,11 +300,32 @@
             <div class="mood-history-list">
                 ${filtered.map((entry) => {
                     const meta = getMoodMeta(entry.mood);
+                    const safeId = storage.escapeHTML(entry.id);
+                    if (state.editingId === entry.id) {
+                        return `
+                            <article class="mood-entry-card mood-entry-editing" data-mood-entry-id="${safeId}" style="--mood-accent: ${meta.color}">
+                                <form class="mood-inline-edit" data-edit-mood-id="${safeId}">
+                                    <div class="mood-edit-row">
+                                        <label class="field-label" for="edit-mood-select-${safeId}">Mood</label>
+                                        <select id="edit-mood-select-${safeId}" name="mood">
+                                            ${MOOD_OPTIONS.map((opt) => `<option value="${opt.id}" ${opt.id === entry.mood ? "selected" : ""}>${opt.icon} ${storage.escapeHTML(opt.label)}</option>`).join("")}
+                                        </select>
+                                    </div>
+                                    <label class="field-label" for="edit-mood-note-${safeId}">Note</label>
+                                    <textarea id="edit-mood-note-${safeId}" name="note" rows="2" maxlength="${MAX_NOTE_LENGTH}">${storage.escapeHTML(entry.note || "")}</textarea>
+                                    <div class="polaroid-edit-actions">
+                                        <button type="submit" class="btn-primary btn-sm">Save Changes</button>
+                                        <button type="button" class="btn-secondary btn-sm" data-action="cancel-mood-edit">Cancel</button>
+                                    </div>
+                                </form>
+                            </article>
+                        `;
+                    }
                     const noteText = entry.note
                         ? `<p class="mood-entry-note">${storage.escapeHTML(entry.note)}</p>`
                         : `<p class="mood-entry-note mood-entry-note-empty">No reflection note added.</p>`;
                     return `
-                        <article class="mood-entry-card" data-mood-entry-id="${storage.escapeHTML(entry.id)}" style="--mood-accent: ${meta.color}">
+                        <article class="mood-entry-card" data-mood-entry-id="${safeId}" style="--mood-accent: ${meta.color}">
                             <div class="mood-entry-badge" aria-hidden="true">${meta.icon}</div>
                             <div class="mood-entry-content">
                                 <div class="mood-entry-header">
@@ -283,13 +334,75 @@
                                 </div>
                                 ${noteText}
                             </div>
-                            <div class="mood-entry-actions"></div>
+                            <div class="mood-entry-actions">
+                                <button type="button" class="icon-btn" data-action="edit-mood" data-id="${safeId}" aria-label="Edit mood entry" title="Edit">✎</button>
+                                <button type="button" class="icon-btn icon-btn-danger" data-action="delete-mood" data-id="${safeId}" aria-label="Delete mood entry" title="Delete">🗑</button>
+                            </div>
                         </article>
                     `;
                 }).join("")}
             </div>
         `;
         bindHistoryClearFilter();
+        bindHistoryEntryActions(host);
+    }
+
+    function bindHistoryEntryActions(host) {
+        const storage = getStorage();
+        host.querySelectorAll("[data-action='edit-mood']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = btn.dataset.id;
+                renderHistory();
+            });
+        });
+        host.querySelectorAll("[data-action='cancel-mood-edit']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = null;
+                renderHistory();
+            });
+        });
+        host.querySelectorAll(".mood-inline-edit").forEach((editForm) => {
+            editForm.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const id = editForm.dataset.editMoodId;
+                const moodSelect = editForm.querySelector("select[name='mood']");
+                const noteField = editForm.querySelector("textarea[name='note']");
+                const result = updateMoodRecord(state.entries, id, {
+                    mood: moodSelect ? moodSelect.value : "",
+                    note: noteField ? noteField.value : ""
+                });
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                const saved = persistMoods(result.entries);
+                if (!saved.ok) return;
+                state.editingId = null;
+                updateMoodCount();
+                renderInsights();
+                renderHistory();
+                storage.showToast("Mood entry updated.", "success");
+            });
+        });
+        host.querySelectorAll("[data-action='delete-mood']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const id = btn.dataset.id;
+                if (typeof confirm === "function" && !confirm("Delete this mood entry?")) {
+                    return;
+                }
+                const result = deleteMoodRecord(state.entries, id);
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                const saved = persistMoods(result.entries);
+                if (!saved.ok) return;
+                updateMoodCount();
+                renderInsights();
+                renderHistory();
+                storage.showToast("Mood entry deleted.", "info");
+            });
+        });
     }
 
     function computeMoodStats(entries) {
@@ -485,6 +598,8 @@
         validateMoodInput,
         normalizeMoodEntry,
         createMoodRecord,
+        updateMoodRecord,
+        deleteMoodRecord,
         computeMoodStats,
         buildCalendarMonth,
         getEntries,

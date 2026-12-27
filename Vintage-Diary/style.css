@@ -587,6 +587,14 @@ body {
     line-height: 1.8;
 }
 
+.section-count {
+    margin-top: 8px;
+    font-size: 12px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: #72502f;
+}
+
 .scrapbook-form {
     margin-bottom: 30px;
     padding: 22px 24px;

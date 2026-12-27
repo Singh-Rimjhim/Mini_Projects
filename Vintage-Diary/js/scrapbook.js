@@ -250,11 +250,76 @@
         return { ok: true, error: null, memories: nextList, record: updated };
     }
 
+    function deleteMemoryRecord(memories, id) {
+        const index = memories.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Memory not found.", memories };
+        }
+        const nextList = memories.filter((item) => item.id !== id);
+        return { ok: true, error: null, memories: nextList };
+    }
+
+    function loadMemories() {
+        const storage = getStorage();
+        const res = storage.readJSON(STORAGE_KEY, []);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            return;
+        }
+        if (Array.isArray(res.value)) {
+            state.memories = res.value.map(normalizeMemory).filter((m) => m.imageData.startsWith("data:image/"));
+        }
+    }
+
+    function persistMemories(nextList) {
+        const storage = getStorage();
+        const res = storage.writeJSON(STORAGE_KEY, nextList);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            showFormError(res.error);
+            return res;
+        }
+        state.memories = nextList;
+        return res;
+    }
+
+    function getMemories() {
+        return state.memories.slice();
+    }
+
+    function updateMemoryFavorite(id, isFavorite) {
+        const index = state.memories.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Memory not found." };
+        }
+        const nextList = state.memories.slice();
+        nextList[index] = {
+            ...nextList[index],
+            favorite: Boolean(isFavorite),
+            updatedAt: new Date().toISOString()
+        };
+        const saved = persistMemories(nextList);
+        if (!saved.ok) {
+            return saved;
+        }
+        renderGallery();
+        return { ok: true, record: nextList[index] };
+    }
+
+    function updateScrapbookCount() {
+        if (typeof document === "undefined") return;
+        const countEl = document.getElementById("scrapbookCount");
+        if (!countEl) return;
+        const n = state.memories.length;
+        countEl.textContent = n === 1 ? "1 saved memory" : `${n} saved memories`;
+    }
+
     function renderGallery() {
         if (typeof document === "undefined") return;
         const gallery = document.getElementById("scrapbookGallery");
         if (!gallery) return;
         const storage = getStorage();
+        updateScrapbookCount();
 
         if (state.memories.length === 0) {
             gallery.innerHTML = `<p class="scrapbook-empty">Your beautiful memories will live here... Upload a photo above to begin.</p>`;
@@ -303,6 +368,7 @@
                         <span class="polaroid-date">${safeDate}</span>
                         <div class="polaroid-card-actions">
                             <button type="button" class="icon-btn" data-action="edit-memory" data-id="${safeId}" aria-label="Edit memory caption and date" title="Edit">✎</button>
+                            <button type="button" class="icon-btn icon-btn-danger" data-action="delete-memory" data-id="${safeId}" aria-label="Delete memory" title="Delete">🗑</button>
                         </div>
                     </div>
                 </article>
@@ -340,10 +406,35 @@
                     storage.showToast(result.error, "error");
                     return;
                 }
-                state.memories = result.memories;
+                const saved = persistMemories(result.memories);
+                if (!saved.ok) {
+                    return;
+                }
                 state.editingId = null;
                 renderGallery();
                 storage.showToast("Memory updated.", "success");
+            });
+        });
+        gallery.querySelectorAll("[data-action='delete-memory']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const id = btn.dataset.id;
+                if (typeof confirm === "function" && !confirm("Delete this scrapbook memory? This cannot be undone.")) {
+                    return;
+                }
+                const result = deleteMemoryRecord(state.memories, id);
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                const saved = persistMemories(result.memories);
+                if (!saved.ok) {
+                    return;
+                }
+                renderGallery();
+                storage.showToast("Memory removed from your scrapbook.", "info");
+                if (typeof document !== "undefined") {
+                    document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "scrapbook" } }));
+                }
             });
         });
     }
@@ -409,11 +500,17 @@
                 return;
             }
             showFormError("");
-            state.memories.unshift(created.record);
+            const nextList = [created.record, ...state.memories];
+            const saved = persistMemories(nextList);
+            if (!saved.ok) {
+                return;
+            }
             renderGallery();
             resetForm();
-            storage.showToast("Memory added to your scrapbook.", "success");
+            storage.showToast("Memory saved to your scrapbook.", "success");
+            document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "scrapbook" } }));
         });
+        loadMemories();
         renderGallery();
         updatePreview();
     }
@@ -428,6 +525,9 @@
         normalizeMemory,
         createMemoryRecord,
         updateMemoryRecord,
+        deleteMemoryRecord,
+        getMemories,
+        updateMemoryFavorite,
         renderGallery,
         init
     };

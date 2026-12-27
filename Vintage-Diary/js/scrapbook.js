@@ -223,6 +223,39 @@
         updatePreview();
     }
 
+    function renderGallery() {
+        if (typeof document === "undefined") return;
+        const gallery = document.getElementById("scrapbookGallery");
+        if (!gallery) return;
+        const storage = getStorage();
+
+        if (state.memories.length === 0) {
+            gallery.innerHTML = `<p class="scrapbook-empty">Your beautiful memories will live here... Upload a photo above to begin.</p>`;
+            return;
+        }
+
+        const sorted = [...state.memories].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        gallery.innerHTML = sorted.map((memory) => {
+            const safeCaption = storage.escapeHTML(memory.caption || "Untitled memory");
+            const safeDate = storage.escapeHTML(storage.formatDisplayDate(memory.date));
+            const safeId = storage.escapeHTML(memory.id);
+            const safeSrc = memory.imageData && memory.imageData.startsWith("data:image/") ? memory.imageData : "";
+            return `
+                <article class="polaroid-card" data-memory-id="${safeId}">
+                    <span class="polaroid-tape" aria-hidden="true"></span>
+                    <div class="polaroid-photo-frame">
+                        <img src="${safeSrc}" alt="${safeCaption}" loading="lazy">
+                    </div>
+                    <p class="polaroid-caption">${safeCaption}</p>
+                    <div class="polaroid-card-meta">
+                        <span class="polaroid-date">${safeDate}</span>
+                        <div class="polaroid-card-actions"></div>
+                    </div>
+                </article>
+            `;
+        }).join("");
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
@@ -274,17 +307,22 @@
         }
         form.addEventListener("submit", (event) => {
             event.preventDefault();
-            const check = validateMemoryInput({
+            const created = createMemoryRecord({
                 imageData: state.pendingImageData,
                 caption: captionInput ? captionInput.value : "",
                 date: dateInput ? dateInput.value : ""
             });
-            if (!check.ok) {
-                showFormError(check.error);
+            if (!created.ok) {
+                showFormError(created.error);
                 return;
             }
             showFormError("");
+            state.memories.unshift(created.record);
+            renderGallery();
+            resetForm();
+            storage.showToast("Memory added to your scrapbook.", "success");
         });
+        renderGallery();
         updatePreview();
     }
 
@@ -297,6 +335,7 @@
         validateMemoryInput,
         normalizeMemory,
         createMemoryRecord,
+        renderGallery,
         init
     };
 

@@ -294,6 +294,7 @@ const scrapbookSection = document.getElementById("scrapbook");
 const moodsSection = document.getElementById("moods");
 const librarySection = document.getElementById("library");
 const lettersSection = document.getElementById("letters");
+const favoritesSection = document.getElementById("favorites");
 const openScrapbookButton = document.getElementById("openScrapbook");
 const backToDiaryButton = document.getElementById("backToDiary");
 
@@ -303,7 +304,8 @@ function getViewMap() {
         library: librarySection,
         scrapbook: scrapbookSection,
         moods: moodsSection,
-        letters: lettersSection
+        letters: lettersSection,
+        favorites: favoritesSection
     };
 }
 

@@ -33,6 +33,7 @@
         <button type="button" class="nav-btn" data-view="scrapbook">♡ Scrapbook</button>
         <button type="button" class="nav-btn" data-view="moods">☾ Moods</button>
         <button type="button" class="nav-btn" data-view="letters">✉ Letters</button>
+        <button type="button" class="nav-btn" data-view="favorites">★ Favorites</button>
     </nav>
 
     <main id="diary" class="diary hidden">
@@ -207,6 +208,25 @@
         <div id="lettersReaderHost" class="letters-reader-host hidden"></div>
         <div id="lettersShelfHost" class="letters-shelf-host">
             <p class="scrapbook-empty">Your sealed and revealed letters will appear here...</p>
+        </div>
+
+        <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
+    </section>
+
+    <!-- Favorites & Bookmarks -->
+    <section id="favorites" class="vintage-panel hidden" aria-label="Favorite Memories and Bookmarks">
+        <div class="section-header">
+            <p class="section-subtitle">Treasured words and cherished photographs</p>
+            <h2>My Favorites</h2>
+            <p class="section-description">
+                All your bookmarked diary pages and favorited scrapbook memories gathered in one keepsake corner.
+            </p>
+            <p id="favoritesCount" class="section-count">0 favorites saved</p>
+        </div>
+
+        <div id="favoritesFilterHost" class="favorites-filter-host"></div>
+        <div id="favoritesListHost" class="favorites-list-host">
+            <p class="scrapbook-empty">Bookmark a diary entry or favorite a scrapbook photo to see it here...</p>
         </div>
 
         <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>

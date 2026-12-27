@@ -105,6 +105,76 @@
         initialized: false
     };
 
+    function getAllFavoriteItems() {
+        const diaryApp = root.VintageDiary && root.VintageDiary.diaryApp;
+        const scrapbook = root.VintageDiary && root.VintageDiary.scrapbook;
+        const pages = diaryApp ? diaryApp.getPages() : [];
+        const memories = scrapbook ? scrapbook.getMemories() : [];
+        return collectFavorites(pages, memories);
+    }
+
+    function renderFavorites() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("favoritesListHost");
+        const countEl = document.getElementById("favoritesCount");
+        if (!host) return;
+        const storage = getStorage();
+        const allItems = getAllFavoriteItems();
+        const items = filterFavoritesByType(allItems, state.filterType);
+
+        if (countEl) {
+            const total = allItems.length;
+            countEl.textContent = total === 1 ? "1 favorite saved" : `${total} favorites saved`;
+        }
+
+        if (allItems.length === 0) {
+            host.innerHTML = `<p class="scrapbook-empty">Bookmark a diary entry or favorite a scrapbook photo to gather your treasured keepsakes here.</p>`;
+            return;
+        }
+
+        if (items.length === 0) {
+            host.innerHTML = `<p class="scrapbook-empty">No favorites match the selected filter.</p>`;
+            return;
+        }
+
+        host.innerHTML = `
+            <div class="favorites-grid">
+                ${items.map((item) => {
+                    const safeId = storage.escapeHTML(item.id);
+                    const safeTitle = storage.escapeHTML(item.title);
+                    const safeDate = storage.escapeHTML(item.dateLabel);
+                    if (item.type === "scrapbook") {
+                        const safeSrc = item.imageData && item.imageData.startsWith("data:image/") ? item.imageData : "";
+                        return `
+                            <article class="favorite-card favorite-scrapbook" data-fav-key="${storage.escapeHTML(item.key)}">
+                                <span class="fav-type-badge badge-scrapbook">Scrapbook Memory</span>
+                                <div class="polaroid-photo-frame favorite-thumb">
+                                    <img src="${safeSrc}" alt="${safeTitle}" loading="lazy">
+                                </div>
+                                <h3 class="favorite-card-title">${safeTitle}</h3>
+                                <p class="favorite-card-date">${safeDate}</p>
+                                <div class="favorite-card-actions" data-fav-actions="${safeId}"></div>
+                            </article>
+                        `;
+                    }
+                    const tagsHtml = item.tags.length > 0
+                        ? `<div class="entry-tags-row">${item.tags.map((t) => `<span class="tag-pill">${storage.escapeHTML(t)}</span>`).join("")}</div>`
+                        : "";
+                    return `
+                        <article class="favorite-card favorite-diary" data-fav-key="${storage.escapeHTML(item.key)}">
+                            <span class="fav-type-badge badge-diary">Diary Entry</span>
+                            <h3 class="favorite-card-title">${safeTitle}</h3>
+                            <p class="favorite-card-date">${safeDate}</p>
+                            <p class="favorite-card-preview">${storage.escapeHTML(item.preview)}</p>
+                            ${tagsHtml}
+                            <div class="favorite-card-actions" data-fav-actions="${safeId}"></div>
+                        </article>
+                    `;
+                }).join("")}
+            </div>
+        `;
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
@@ -121,8 +191,17 @@
             });
         }
         document.addEventListener("vintage:page-displayed", syncDiaryPageFavButton);
-        document.addEventListener("vintage:data-changed", syncDiaryPageFavButton);
+        document.addEventListener("vintage:data-changed", () => {
+            syncDiaryPageFavButton();
+            renderFavorites();
+        });
+        document.addEventListener("vintage:view-changed", (event) => {
+            if (event.detail && event.detail.view === "favorites") {
+                renderFavorites();
+            }
+        });
         syncDiaryPageFavButton();
+        renderFavorites();
     }
 
     const api = {
@@ -130,6 +209,7 @@
         filterFavoritesByType,
         toggleDiaryFavorite,
         toggleMemoryFavorite,
+        renderFavorites,
         init
     };
 

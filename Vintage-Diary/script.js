@@ -320,3 +320,6 @@ if (window.VintageDiary && window.VintageDiary.scrapbook) {
 if (window.VintageDiary && window.VintageDiary.moods) {
     window.VintageDiary.moods.init();
 }
+if (window.VintageDiary && window.VintageDiary.library) {
+    window.VintageDiary.library.init();
+}

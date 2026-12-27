@@ -41,12 +41,89 @@
         return { ok: true, error: null };
     }
 
+    function normalizeMoodEntry(raw) {
+        const storage = getStorage();
+        const createdAt = raw && raw.createdAt ? raw.createdAt : new Date().toISOString();
+        const parsed = new Date(createdAt);
+        const safeDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+        const moodId = raw && MOOD_OPTIONS.some((m) => m.id === raw.mood) ? raw.mood : "calm";
+        return {
+            id: raw && raw.id ? String(raw.id) : storage.generateId("mood"),
+            mood: moodId,
+            note: raw && typeof raw.note === "string" ? raw.note.trim() : "",
+            createdAt: safeDate.toISOString(),
+            isoDate: raw && /^\d{4}-\d{2}-\d{2}$/.test(raw.isoDate || "") ? raw.isoDate : storage.getTodayISO(safeDate),
+            dateLabel: storage.formatDisplayDate(safeDate),
+            timeLabel: storage.formatTime(safeDate),
+            updatedAt: raw && raw.updatedAt ? raw.updatedAt : safeDate.toISOString()
+        };
+    }
+
+    function createMoodRecord(input, nowDate) {
+        const check = validateMoodInput(input);
+        if (!check.ok) {
+            return { ok: false, error: check.error, record: null };
+        }
+        const storage = getStorage();
+        const timestamp = nowDate ? new Date(nowDate) : new Date();
+        const iso = timestamp.toISOString();
+        const record = normalizeMoodEntry({
+            id: storage.generateId("mood"),
+            mood: input.mood.trim(),
+            note: (input.note || "").trim(),
+            createdAt: iso,
+            isoDate: storage.getTodayISO(timestamp),
+            updatedAt: iso
+        });
+        return { ok: true, error: null, record };
+    }
+
     const state = {
         entries: [],
         selectedMood: "",
         noteDraft: "",
+        editingId: null,
+        filterDate: "",
+        calendarMonth: new Date().getMonth(),
+        calendarYear: new Date().getFullYear(),
         initialized: false
     };
+
+    function loadMoods() {
+        const storage = getStorage();
+        const res = storage.readJSON(STORAGE_KEY, []);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            return;
+        }
+        if (Array.isArray(res.value)) {
+            state.entries = res.value.map(normalizeMoodEntry);
+        }
+    }
+
+    function persistMoods(nextList) {
+        const storage = getStorage();
+        const res = storage.writeJSON(STORAGE_KEY, nextList);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            showMoodError(res.error);
+            return res;
+        }
+        state.entries = nextList;
+        return res;
+    }
+
+    function getEntries() {
+        return state.entries.slice();
+    }
+
+    function updateMoodCount() {
+        if (typeof document === "undefined") return;
+        const countEl = document.getElementById("moodCount");
+        if (!countEl) return;
+        const n = state.entries.length;
+        countEl.textContent = n === 1 ? "1 logged mood" : `${n} logged moods`;
+    }
 
     function renderComposer() {
         if (typeof document === "undefined") return;
@@ -122,15 +199,25 @@
         if (form) {
             form.addEventListener("submit", (event) => {
                 event.preventDefault();
-                const check = validateMoodInput({
+                const storage = getStorage();
+                const created = createMoodRecord({
                     mood: state.selectedMood,
                     note: noteField ? noteField.value : ""
                 });
-                if (!check.ok) {
-                    showMoodError(check.error);
+                if (!created.ok) {
+                    showMoodError(created.error);
                     return;
                 }
+                const saved = persistMoods([created.record, ...state.entries]);
+                if (!saved.ok) {
+                    return;
+                }
+                state.selectedMood = "";
+                state.noteDraft = "";
                 showMoodError("");
+                updateMoodCount();
+                renderComposer();
+                storage.showToast(`Mood logged at ${created.record.timeLabel}.`, "success");
             });
         }
     }
@@ -155,6 +242,8 @@
             return;
         }
         state.initialized = true;
+        loadMoods();
+        updateMoodCount();
         renderComposer();
     }
 
@@ -164,6 +253,9 @@
         MOOD_OPTIONS,
         getMoodMeta,
         validateMoodInput,
+        normalizeMoodEntry,
+        createMoodRecord,
+        getEntries,
         init
     };
 

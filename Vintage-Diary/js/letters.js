@@ -307,6 +307,79 @@
         }
     }
 
+    function updateLetterRecord(letters, id, patch, referenceDateISO) {
+        const index = (letters || []).findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Letter not found.", letters };
+        }
+        const storage = getStorage();
+        const today = referenceDateISO || storage.getTodayISO();
+        const current = letters[index];
+        const revealed = isLetterRevealed(current, today);
+
+        const nextTitle = patch.title !== undefined ? String(patch.title).trim() : current.title;
+        if (!nextTitle) {
+            return { ok: false, error: "Letter title cannot be empty.", letters };
+        }
+        if (nextTitle.length > MAX_TITLE_LENGTH) {
+            return { ok: false, error: `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`, letters };
+        }
+
+        if (!revealed) {
+            // Respect reveal-date lock: refuse body edits and refuse moving reveal date to today or past
+            if (patch.body !== undefined && patch.body !== null) {
+                return {
+                    ok: false,
+                    locked: true,
+                    error: "A sealed letter's body cannot be viewed or edited before its reveal date.",
+                    letters
+                };
+            }
+            const nextReveal = patch.revealDate !== undefined ? String(patch.revealDate).trim() : current.revealDate;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(nextReveal) || nextReveal <= today) {
+                return {
+                    ok: false,
+                    locked: true,
+                    error: "A sealed letter's reveal date must remain in the future.",
+                    letters
+                };
+            }
+            const nextList = letters.slice();
+            nextList[index] = {
+                ...current,
+                title: nextTitle,
+                revealDate: nextReveal,
+                updatedAt: new Date().toISOString()
+            };
+            return { ok: true, error: null, letters: nextList, record: getLetterViewModel(nextList[index], today) };
+        }
+
+        // Revealed letter: title and body may be edited freely
+        const nextBody = patch.body !== undefined ? String(patch.body).trim() : current.body;
+        if (!nextBody) {
+            return { ok: false, error: "Letter body cannot be empty.", letters };
+        }
+        if (nextBody.length > MAX_BODY_LENGTH) {
+            return { ok: false, error: `Letter body must be ${MAX_BODY_LENGTH} characters or fewer.`, letters };
+        }
+        const nextList = letters.slice();
+        nextList[index] = {
+            ...current,
+            title: nextTitle,
+            body: nextBody,
+            updatedAt: new Date().toISOString()
+        };
+        return { ok: true, error: null, letters: nextList, record: getLetterViewModel(nextList[index], today) };
+    }
+
+    function deleteLetterRecord(letters, id) {
+        const index = (letters || []).findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Letter not found.", letters };
+        }
+        return { ok: true, error: null, letters: letters.filter((item) => item.id !== id) };
+    }
+
     function renderShelf() {
         if (typeof document === "undefined") return;
         const host = document.getElementById("lettersShelfHost");
@@ -330,9 +403,34 @@
             const safeTitle = storage.escapeHTML(vm.title);
             const revealLabel = storage.escapeHTML(storage.formatDisplayDate(vm.revealDate));
             const writtenLabel = storage.escapeHTML(storage.formatDisplayDate(vm.createdDate));
+            const minDate = getTomorrowISO();
+            const isEditing = state.editingId === vm.id;
             const countdownText = vm.locked
                 ? `Opens in ${vm.daysUntilReveal} ${vm.daysUntilReveal === 1 ? "day" : "days"}`
                 : "Ready to open";
+
+            if (isEditing) {
+                return `
+                    <article class="letter-envelope ${vm.locked ? "letter-locked" : "letter-revealed"}" data-letter-id="${safeId}">
+                        <form class="letter-inline-edit" data-edit-letter-id="${safeId}" data-letter-locked="${vm.locked ? "true" : "false"}">
+                            <label class="field-label" for="edit-letter-title-${safeId}">Title</label>
+                            <input type="text" id="edit-letter-title-${safeId}" name="title" maxlength="${MAX_TITLE_LENGTH}" value="${safeTitle}">
+                            ${vm.locked
+                                ? `<label class="field-label" for="edit-letter-date-${safeId}">Reveal Date (future only)</label>
+                                   <input type="date" id="edit-letter-date-${safeId}" name="revealDate" min="${minDate}" value="${storage.escapeHTML(vm.revealDate)}">
+                                   <p class="envelope-lock-note">Body remains sealed until the reveal date.</p>`
+                                : `<label class="field-label" for="edit-letter-body-${safeId}">Body</label>
+                                   <textarea id="edit-letter-body-${safeId}" name="body" rows="4" maxlength="${MAX_BODY_LENGTH}">${storage.escapeHTML(vm.body || "")}</textarea>`
+                            }
+                            <div class="polaroid-edit-actions">
+                                <button type="submit" class="btn-primary btn-sm">Save</button>
+                                <button type="button" class="btn-secondary btn-sm" data-action="cancel-letter-edit">Cancel</button>
+                            </div>
+                        </form>
+                    </article>
+                `;
+            }
+
             return `
                 <article class="letter-envelope ${vm.locked ? "letter-locked" : "letter-revealed"}" data-letter-id="${safeId}">
                     <div class="envelope-top">
@@ -348,9 +446,11 @@
                     }
                     <div class="envelope-actions">
                         ${vm.locked
-                            ? `<button type="button" class="btn-secondary btn-sm" disabled aria-disabled="true">Sealed until ${revealLabel}</button>`
-                            : `<button type="button" class="btn-primary btn-sm" data-action="open-letter" data-id="${safeId}">Open Letter</button>`
+                            ? `<button type="button" class="btn-secondary btn-sm" disabled aria-disabled="true">Sealed</button>`
+                            : `<button type="button" class="btn-primary btn-sm" data-action="open-letter" data-id="${safeId}">Open</button>`
                         }
+                        <button type="button" class="icon-btn" data-action="edit-letter" data-id="${safeId}" aria-label="Edit letter" title="${vm.locked ? "Reschedule or rename" : "Edit letter"}">✎</button>
+                        <button type="button" class="icon-btn icon-btn-danger" data-action="delete-letter" data-id="${safeId}" aria-label="Delete letter" title="Delete">🗑</button>
                     </div>
                 </article>
             `;
@@ -385,6 +485,68 @@
                 if (readerHost && readerHost.scrollIntoView) {
                     readerHost.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 }
+            });
+        });
+        host.querySelectorAll("[data-action='edit-letter']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = btn.dataset.id;
+                renderShelf();
+            });
+        });
+        host.querySelectorAll("[data-action='cancel-letter-edit']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = null;
+                renderShelf();
+            });
+        });
+        host.querySelectorAll(".letter-inline-edit").forEach((editForm) => {
+            editForm.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const id = editForm.dataset.editLetterId;
+                const locked = editForm.dataset.letterLocked === "true";
+                const titleField = editForm.querySelector("input[name='title']");
+                const patch = { title: titleField ? titleField.value : "" };
+                if (locked) {
+                    const dateField = editForm.querySelector("input[name='revealDate']");
+                    patch.revealDate = dateField ? dateField.value : "";
+                } else {
+                    const bodyField = editForm.querySelector("textarea[name='body']");
+                    patch.body = bodyField ? bodyField.value : "";
+                }
+                const result = updateLetterRecord(state.letters, id, patch);
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                const saved = persistLetters(result.letters);
+                if (!saved.ok) return;
+                state.editingId = null;
+                updateLettersCount();
+                renderReader();
+                renderShelf();
+                storage.showToast(locked ? "Sealed letter schedule updated." : "Letter updated.", "success");
+            });
+        });
+        host.querySelectorAll("[data-action='delete-letter']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const id = btn.dataset.id;
+                if (typeof confirm === "function" && !confirm("Delete this scheduled letter permanently?")) {
+                    return;
+                }
+                const result = deleteLetterRecord(state.letters, id);
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                const saved = persistLetters(result.letters);
+                if (!saved.ok) return;
+                if (state.openLetterId === id) {
+                    state.openLetterId = null;
+                }
+                updateLettersCount();
+                renderReader();
+                renderShelf();
+                storage.showToast("Letter deleted.", "info");
             });
         });
     }
@@ -422,6 +584,8 @@
         openLetterRecord,
         normalizeLetter,
         createLetterRecord,
+        updateLetterRecord,
+        deleteLetterRecord,
         renderShelf,
         getLettersViewModels: (refDate) => state.letters.map((l) => getLetterViewModel(l, refDate)),
         init

@@ -1922,6 +1922,28 @@ body {
     border-top: 1px dashed rgba(114, 80, 47, 0.3);
 }
 
+.letter-inline-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.letter-inline-edit input,
+.letter-inline-edit textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: #fffaf0;
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    border-radius: 2px;
+}
+
+.letter-inline-edit textarea {
+    resize: vertical;
+}
+
 @media (max-width: 600px) {
     .letter-field-date {
         flex: 1 1 100%;

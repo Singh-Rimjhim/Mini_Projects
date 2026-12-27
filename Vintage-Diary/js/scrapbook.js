@@ -223,6 +223,33 @@
         updatePreview();
     }
 
+    function updateMemoryRecord(memories, id, patch) {
+        const index = memories.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return { ok: false, error: "Memory not found.", memories };
+        }
+        const current = memories[index];
+        const nextCaption = patch.caption !== undefined ? String(patch.caption).trim() : current.caption;
+        const nextDate = patch.date !== undefined ? String(patch.date).trim() : current.date;
+        const check = validateMemoryInput({
+            imageData: current.imageData,
+            caption: nextCaption,
+            date: nextDate
+        });
+        if (!check.ok) {
+            return { ok: false, error: check.error, memories };
+        }
+        const updated = {
+            ...current,
+            caption: nextCaption,
+            date: nextDate || current.date,
+            updatedAt: new Date().toISOString()
+        };
+        const nextList = memories.slice();
+        nextList[index] = updated;
+        return { ok: true, error: null, memories: nextList, record: updated };
+    }
+
     function renderGallery() {
         if (typeof document === "undefined") return;
         const gallery = document.getElementById("scrapbookGallery");
@@ -237,9 +264,34 @@
         const sorted = [...state.memories].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
         gallery.innerHTML = sorted.map((memory) => {
             const safeCaption = storage.escapeHTML(memory.caption || "Untitled memory");
+            const rawCaption = storage.escapeHTML(memory.caption || "");
             const safeDate = storage.escapeHTML(storage.formatDisplayDate(memory.date));
+            const safeIso = storage.escapeHTML(memory.date || storage.getTodayISO());
             const safeId = storage.escapeHTML(memory.id);
             const safeSrc = memory.imageData && memory.imageData.startsWith("data:image/") ? memory.imageData : "";
+            const isEditing = state.editingId === memory.id;
+
+            if (isEditing) {
+                return `
+                    <article class="polaroid-card polaroid-editing" data-memory-id="${safeId}">
+                        <span class="polaroid-tape" aria-hidden="true"></span>
+                        <div class="polaroid-photo-frame">
+                            <img src="${safeSrc}" alt="${safeCaption}" loading="lazy">
+                        </div>
+                        <form class="polaroid-edit-form" data-edit-memory-id="${safeId}">
+                            <label class="field-label" for="edit-caption-${safeId}">Caption</label>
+                            <input type="text" id="edit-caption-${safeId}" name="caption" maxlength="${MAX_CAPTION_LENGTH}" value="${rawCaption}" placeholder="Update caption...">
+                            <label class="field-label" for="edit-date-${safeId}">Date</label>
+                            <input type="date" id="edit-date-${safeId}" name="date" value="${safeIso}">
+                            <div class="polaroid-edit-actions">
+                                <button type="submit" class="btn-primary btn-sm">Save</button>
+                                <button type="button" class="btn-secondary btn-sm" data-action="cancel-edit">Cancel</button>
+                            </div>
+                        </form>
+                    </article>
+                `;
+            }
+
             return `
                 <article class="polaroid-card" data-memory-id="${safeId}">
                     <span class="polaroid-tape" aria-hidden="true"></span>
@@ -249,11 +301,51 @@
                     <p class="polaroid-caption">${safeCaption}</p>
                     <div class="polaroid-card-meta">
                         <span class="polaroid-date">${safeDate}</span>
-                        <div class="polaroid-card-actions"></div>
+                        <div class="polaroid-card-actions">
+                            <button type="button" class="icon-btn" data-action="edit-memory" data-id="${safeId}" aria-label="Edit memory caption and date" title="Edit">✎</button>
+                        </div>
                     </div>
                 </article>
             `;
         }).join("");
+
+        bindGalleryEvents(gallery);
+    }
+
+    function bindGalleryEvents(gallery) {
+        const storage = getStorage();
+        gallery.querySelectorAll("[data-action='edit-memory']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = btn.dataset.id;
+                renderGallery();
+            });
+        });
+        gallery.querySelectorAll("[data-action='cancel-edit']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.editingId = null;
+                renderGallery();
+            });
+        });
+        gallery.querySelectorAll(".polaroid-edit-form").forEach((editForm) => {
+            editForm.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const id = editForm.dataset.editMemoryId;
+                const captionField = editForm.querySelector("input[name='caption']");
+                const dateField = editForm.querySelector("input[name='date']");
+                const result = updateMemoryRecord(state.memories, id, {
+                    caption: captionField ? captionField.value : "",
+                    date: dateField ? dateField.value : ""
+                });
+                if (!result.ok) {
+                    storage.showToast(result.error, "error");
+                    return;
+                }
+                state.memories = result.memories;
+                state.editingId = null;
+                renderGallery();
+                storage.showToast("Memory updated.", "success");
+            });
+        });
     }
 
     function init() {
@@ -335,6 +427,7 @@
         validateMemoryInput,
         normalizeMemory,
         createMemoryRecord,
+        updateMemoryRecord,
         renderGallery,
         init
     };

@@ -853,6 +853,40 @@ body {
     outline-offset: 2px;
 }
 
+.polaroid-editing {
+    transform: rotate(0deg) !important;
+    z-index: 3;
+}
+
+.polaroid-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.polaroid-edit-form input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: #fffaf0;
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    border-radius: 2px;
+}
+
+.polaroid-edit-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
 .icon-btn-danger:hover {
     background: #7f2922;
     border-color: #7f2922;

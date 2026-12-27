@@ -425,6 +425,9 @@
     }
 
     function setFocusMode(enabled) {
+        if (root.VintageDiary && root.VintageDiary.diaryApp) {
+            root.VintageDiary.diaryApp.saveCurrentPage();
+        }
         state.focusMode = Boolean(enabled);
         if (typeof document !== "undefined") {
             document.body.classList.toggle("focus-mode", state.focusMode);
@@ -490,8 +493,43 @@
                 }
             });
         }
+        if (typeof document !== "undefined") {
+            document.addEventListener("vintage:view-changed", (event) => {
+                if (event.detail && event.detail.view !== "diary" && state.focusMode) {
+                    setFocusMode(false);
+                }
+            });
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "hidden" && root.VintageDiary && root.VintageDiary.diaryApp) {
+                    root.VintageDiary.diaryApp.saveCurrentPage();
+                }
+            });
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && state.focusMode) {
+                    event.preventDefault();
+                    setFocusMode(false);
+                    return;
+                }
+                if (event.altKey && !event.ctrlKey && !event.metaKey) {
+                    const key = event.key.toLowerCase();
+                    if (key === "m") {
+                        event.preventDefault();
+                        togglePlay();
+                    } else if (key === "f") {
+                        event.preventDefault();
+                        const diaryEl = document.getElementById("diary");
+                        if (diaryEl && !diaryEl.classList.contains("hidden")) {
+                            toggleFocusMode();
+                        }
+                    }
+                }
+            });
+        }
         if (typeof window !== "undefined") {
             window.addEventListener("beforeunload", () => {
+                if (root.VintageDiary && root.VintageDiary.diaryApp) {
+                    root.VintageDiary.diaryApp.saveCurrentPage();
+                }
                 stopSynth();
                 stopFileAudio();
                 state.objectUrls.forEach((url) => {

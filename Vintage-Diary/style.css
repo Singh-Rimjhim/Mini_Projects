@@ -587,6 +587,101 @@ body {
     line-height: 1.8;
 }
 
+.scrapbook-form {
+    margin-bottom: 30px;
+    padding: 22px 24px;
+    background: rgba(255, 248, 232, 0.45);
+    border: 1px solid rgba(114, 80, 47, 0.35);
+    border-radius: 3px;
+}
+
+.scrapbook-form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.scrapbook-upload-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field-label {
+    font-size: 12px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #5c3f24;
+    margin-top: 6px;
+}
+
+.scrapbook-form input[type="text"],
+.scrapbook-form input[type="date"],
+.scrapbook-form input[type="file"] {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: rgba(255, 250, 240, 0.82);
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    border-radius: 2px;
+}
+
+.scrapbook-form input:focus {
+    outline: 2px solid #8c5e33;
+    outline-offset: 1px;
+}
+
+.form-error {
+    color: #8c261f;
+    background: rgba(196, 86, 76, 0.14);
+    border: 1px solid rgba(140, 38, 31, 0.35);
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 2px;
+    margin-top: 4px;
+}
+
+.scrapbook-form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary {
+    padding: 9px 18px;
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.25s ease;
+}
+
+.btn-primary {
+    border: 1px solid #aa8155;
+    background: #49301f;
+    color: #f3e2c4;
+}
+
+.btn-primary:hover {
+    background: #68452c;
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    border: 1px solid rgba(114, 80, 47, 0.55);
+    background: transparent;
+    color: #49301f;
+}
+
+.btn-secondary:hover {
+    background: rgba(114, 80, 47, 0.12);
+}
+
 .scrapbook-gallery {
     display: grid;
     grid-template-columns: repeat(

@@ -75,6 +75,30 @@
             </p>
         </div>
 
+        <form id="scrapbookForm" class="scrapbook-form" novalidate>
+            <div class="scrapbook-form-grid">
+                <div class="scrapbook-upload-fields">
+                    <label class="field-label" for="memoryImage">
+                        Choose Photo (JPG, PNG, WebP, GIF · max 5 MB)
+                    </label>
+                    <input type="file" id="memoryImage" accept="image/jpeg,image/png,image/webp,image/gif" required>
+
+                    <label class="field-label" for="memoryCaption">Caption</label>
+                    <input type="text" id="memoryCaption" maxlength="160" placeholder="Write a sweet memory caption...">
+
+                    <label class="field-label" for="memoryDate">Memory Date</label>
+                    <input type="date" id="memoryDate">
+
+                    <p id="scrapbookError" class="form-error hidden" role="alert"></p>
+
+                    <div class="scrapbook-form-actions">
+                        <button type="submit" id="saveMemoryBtn" class="btn-primary">Save Memory</button>
+                        <button type="button" id="clearMemoryBtn" class="btn-secondary">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
         <div id="scrapbookGallery" class="scrapbook-gallery">
             <p class="scrapbook-empty">
                 Your beautiful memories will live here...
@@ -89,6 +113,7 @@
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="js/storage.js"></script>
+    <script src="js/scrapbook.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

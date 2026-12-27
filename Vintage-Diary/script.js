@@ -168,3 +168,6 @@ if (backToDiaryButton) {
 if (openScrapbookButton) {
     openScrapbookButton.addEventListener("click",openScrapbook);
 }
+if (window.VintageDiary && window.VintageDiary.scrapbook) {
+    window.VintageDiary.scrapbook.init();
+}

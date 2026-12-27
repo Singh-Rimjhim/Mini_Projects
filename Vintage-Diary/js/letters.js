@@ -50,6 +50,133 @@
         return { ok: true, error: null };
     }
 
+    function isLetterRevealed(letter, referenceDateISO) {
+        if (!letter || !/^\d{4}-\d{2}-\d{2}$/.test(letter.revealDate || "")) {
+            return false;
+        }
+        const storage = getStorage();
+        const today = referenceDateISO || storage.getTodayISO();
+        return today >= letter.revealDate;
+    }
+
+    function getDaysUntilReveal(letter, referenceDateISO) {
+        if (!letter || !/^\d{4}-\d{2}-\d{2}$/.test(letter.revealDate || "")) {
+            return null;
+        }
+        const storage = getStorage();
+        const todayIso = referenceDateISO || storage.getTodayISO();
+        const tParts = todayIso.split("-").map(Number);
+        const rParts = letter.revealDate.split("-").map(Number);
+        const tUtc = Date.UTC(tParts[0], tParts[1] - 1, tParts[2]);
+        const rUtc = Date.UTC(rParts[0], rParts[1] - 1, rParts[2]);
+        return Math.round((rUtc - tUtc) / (1000 * 60 * 60 * 24));
+    }
+
+    function getLetterViewModel(letter, referenceDateISO) {
+        const revealed = isLetterRevealed(letter, referenceDateISO);
+        const daysLeft = getDaysUntilReveal(letter, referenceDateISO);
+        return {
+            id: letter.id,
+            title: letter.title,
+            createdAt: letter.createdAt,
+            createdDate: letter.createdDate,
+            revealDate: letter.revealDate,
+            locked: !revealed,
+            daysUntilReveal: revealed ? 0 : Math.max(1, daysLeft || 1),
+            // Strictly withhold body from view layer when locked
+            body: revealed ? letter.body : null
+        };
+    }
+
+    function openLetterRecord(letters, id, referenceDateISO) {
+        const letter = (letters || []).find((item) => item.id === id);
+        if (!letter) {
+            return { ok: false, locked: false, error: "Letter not found.", letter: null };
+        }
+        if (!isLetterRevealed(letter, referenceDateISO)) {
+            const days = Math.max(1, getDaysUntilReveal(letter, referenceDateISO) || 1);
+            return {
+                ok: false,
+                locked: true,
+                error: `This letter is sealed until ${getStorage().formatDisplayDate(letter.revealDate)} (${days} ${days === 1 ? "day" : "days"} remaining).`,
+                letter: null
+            };
+        }
+        return { ok: true, locked: false, error: null, letter: getLetterViewModel(letter, referenceDateISO) };
+    }
+
+    function normalizeLetter(raw) {
+        const storage = getStorage();
+        const createdAt = raw && raw.createdAt ? raw.createdAt : new Date().toISOString();
+        const createdDate = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw.createdDate || "")
+            ? raw.createdDate
+            : storage.parseDateToISO(createdAt);
+        return {
+            id: raw && raw.id ? String(raw.id) : storage.generateId("letter"),
+            title: raw && typeof raw.title === "string" ? raw.title.trim() : "Untitled Letter",
+            body: raw && typeof raw.body === "string" ? raw.body.trim() : "",
+            createdAt,
+            createdDate,
+            revealDate: raw && /^\d{4}-\d{2}-\d{2}$/.test(raw.revealDate || "") ? raw.revealDate : getTomorrowISO(),
+            updatedAt: raw && raw.updatedAt ? raw.updatedAt : createdAt
+        };
+    }
+
+    function createLetterRecord(input, referenceDateISO) {
+        const check = validateLetterInput(input, referenceDateISO);
+        if (!check.ok) {
+            return { ok: false, error: check.error, record: null };
+        }
+        const storage = getStorage();
+        const now = new Date();
+        const todayIso = referenceDateISO || storage.getTodayISO(now);
+        const record = normalizeLetter({
+            id: storage.generateId("letter"),
+            title: input.title.trim(),
+            body: input.body.trim(),
+            createdAt: now.toISOString(),
+            createdDate: todayIso,
+            revealDate: input.revealDate.trim(),
+            updatedAt: now.toISOString()
+        });
+        return { ok: true, error: null, record };
+    }
+
+    function loadLetters() {
+        const storage = getStorage();
+        const res = storage.readJSON(STORAGE_KEY, []);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            return;
+        }
+        if (Array.isArray(res.value)) {
+            state.letters = res.value.map(normalizeLetter);
+        }
+    }
+
+    function persistLetters(nextList) {
+        const storage = getStorage();
+        const res = storage.writeJSON(STORAGE_KEY, nextList);
+        if (!res.ok) {
+            storage.showToast(res.error, "error");
+            showLetterError(res.error);
+            return res;
+        }
+        state.letters = nextList;
+        return res;
+    }
+
+    function updateLettersCount() {
+        if (typeof document === "undefined") return;
+        const countEl = document.getElementById("lettersCount");
+        if (!countEl) return;
+        const n = state.letters.length;
+        const sealedCount = state.letters.filter((l) => !isLetterRevealed(l)).length;
+        countEl.textContent = n === 0
+            ? "0 scheduled letters"
+            : `${n} ${n === 1 ? "letter" : "letters"} (${sealedCount} sealed)`;
+    }
+
     function showLetterError(message) {
         if (typeof document === "undefined") return;
         const el = document.getElementById("letterError");
@@ -107,19 +234,29 @@
         if (form) {
             form.addEventListener("submit", (event) => {
                 event.preventDefault();
+                const storage = getStorage();
                 const titleInput = document.getElementById("letterTitle");
                 const bodyInput = document.getElementById("letterBody");
                 const dateInput = document.getElementById("letterRevealDate");
-                const check = validateLetterInput({
+                const created = createLetterRecord({
                     title: titleInput ? titleInput.value : "",
                     body: bodyInput ? bodyInput.value : "",
                     revealDate: dateInput ? dateInput.value : ""
                 });
-                if (!check.ok) {
-                    showLetterError(check.error);
+                if (!created.ok) {
+                    showLetterError(created.error);
+                    return;
+                }
+                const saved = persistLetters([created.record, ...state.letters]);
+                if (!saved.ok) {
                     return;
                 }
                 showLetterError("");
+                if (titleInput) titleInput.value = "";
+                if (bodyInput) bodyInput.value = "";
+                if (dateInput) dateInput.value = minDate;
+                updateLettersCount();
+                storage.showToast(`Letter sealed until ${storage.formatDisplayDate(created.record.revealDate)}.`, "success");
             });
         }
     }
@@ -139,6 +276,8 @@
             return;
         }
         state.initialized = true;
+        loadLetters();
+        updateLettersCount();
         renderComposer();
     }
 
@@ -148,6 +287,13 @@
         MAX_BODY_LENGTH,
         getTomorrowISO,
         validateLetterInput,
+        isLetterRevealed,
+        getDaysUntilReveal,
+        getLetterViewModel,
+        openLetterRecord,
+        normalizeLetter,
+        createLetterRecord,
+        getLettersViewModels: (refDate) => state.letters.map((l) => getLetterViewModel(l, refDate)),
         init
     };
 

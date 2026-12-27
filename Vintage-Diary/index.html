@@ -29,6 +29,7 @@
 
     <nav id="appNav" class="app-nav hidden" aria-label="Diary navigation">
         <button type="button" class="nav-btn active" data-view="diary">📖 Diary</button>
+        <button type="button" class="nav-btn" data-view="library">📚 Library</button>
         <button type="button" class="nav-btn" data-view="scrapbook">♡ Scrapbook</button>
         <button type="button" class="nav-btn" data-view="moods">☾ Moods</button>
     </nav>
@@ -147,6 +148,25 @@
         <div id="moodInsightsHost" class="mood-insights-host"></div>
         <div id="moodHistoryHost" class="mood-history-host">
             <p class="scrapbook-empty">Your mood reflections will appear here...</p>
+        </div>
+
+        <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
+    </section>
+
+    <!-- Diary Library & Search -->
+    <section id="library" class="vintage-panel hidden" aria-label="Diary Library and Search">
+        <div class="section-header">
+            <p class="section-subtitle">Browse every page you have penned</p>
+            <h2>Diary Library</h2>
+            <p class="section-description">
+                Search your reflections by title, content, date, or category tags.
+            </p>
+            <p id="libraryCount" class="section-count">0 saved entries</p>
+        </div>
+
+        <div id="libraryControlsHost" class="library-controls-host"></div>
+        <div id="libraryListHost" class="library-list-host">
+            <p class="scrapbook-empty">Your saved diary entries will appear here...</p>
         </div>
 
         <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>

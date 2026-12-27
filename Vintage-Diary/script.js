@@ -11,10 +11,62 @@ const newPage = document.getElementById("newPage");
 const savePage = document.getElementById("savePage");
 const deletePage = document.getElementById("deletePage");
 const page = document.getElementById("page");
+const storageApi = window.VintageDiary.storage;
 /*DATA*/
-let pages =
-    JSON.parse(localStorage.getItem("diaryPages"))
-    || [];
+function normalizeDiaryPage(raw) {
+    const safeHeading = raw && typeof raw.heading === "string" ? raw.heading : "";
+    const safeEntry = raw && typeof raw.entry === "string" ? raw.entry : "";
+    const safeDate = raw && typeof raw.date === "string" && raw.date ? raw.date : getDate();
+    const safeIso = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw.isoDate || "")
+        ? raw.isoDate
+        : storageApi.parseDateToISO(safeDate);
+    const safeTags = raw && Array.isArray(raw.tags)
+        ? Array.from(new Set(raw.tags.map((t) => String(t).trim()).filter(Boolean)))
+        : [];
+    return {
+        id: raw && raw.id ? String(raw.id) : storageApi.generateId("entry"),
+        heading: safeHeading,
+        entry: safeEntry,
+        date: safeDate,
+        isoDate: safeIso,
+        tags: safeTags,
+        favorite: Boolean(raw && raw.favorite),
+        updatedAt: raw && raw.updatedAt ? raw.updatedAt : new Date().toISOString()
+    };
+}
+
+function createBlankPage() {
+    const now = new Date();
+    return normalizeDiaryPage({
+        id: storageApi.generateId("entry"),
+        heading: "",
+        entry: "",
+        date: getDate(now),
+        isoDate: storageApi.getTodayISO(now),
+        tags: [],
+        favorite: false,
+        updatedAt: now.toISOString()
+    });
+}
+
+function loadDiaryPages() {
+    const res = storageApi.readJSON("diaryPages", []);
+    if (!res.ok) {
+        storageApi.showToast(res.error, "error");
+        return [];
+    }
+    return Array.isArray(res.value) ? res.value.map(normalizeDiaryPage) : [];
+}
+
+function persistDiaryPages() {
+    const res = storageApi.writeJSON("diaryPages", pages);
+    if (!res.ok) {
+        storageApi.showToast(res.error, "error");
+    }
+    return res;
+}
+
+let pages = loadDiaryPages();
 let currentPage = 0;
 const appNav = document.getElementById("appNav");
 /*  OPEN DIARY */
@@ -29,15 +81,13 @@ openDiary.addEventListener("click", () => {
 });
 /*CREATE FIRST PAGE*/
 if (pages.length === 0) {
-    pages.push({
-        heading: "",
-        entry: "",
-        date: getDate()
-    });
+    pages.push(createBlankPage());
+} else {
+    persistDiaryPages();
 }
 /*DATE*/
-function getDate() {
-    const now = new Date();
+function getDate(dateObj) {
+    const now = dateObj ? new Date(dateObj) : new Date();
     return now.toLocaleDateString(
         "en-IN",
         {
@@ -50,22 +100,21 @@ function getDate() {
 /*-------------DISPLAY PAGE---------------- */
 function displayPage() {
     const current = pages[currentPage];
+    if (!current) return;
     heading.value = current.heading;
     entry.value = current.entry;
     date.textContent = current.date;
     pageNumber.textContent =
-        `Page ${String(currentPage + 1).padStart(2, "0")}`;
+        `Page ${String(currentPage + 1).padStart(2, "0")} / ${String(pages.length).padStart(2, "0")}`;
+    document.dispatchEvent(new CustomEvent("vintage:page-displayed", { detail: { page: current, index: currentPage } }));
 }
 /*--------------SAVE----------------*/
 function saveCurrentPage() {
-    pages[currentPage].heading =
-        heading.value;
-    pages[currentPage].entry =
-        entry.value;
-    localStorage.setItem(
-        "diaryPages",
-        JSON.stringify(pages)
-    );
+    if (!pages[currentPage]) return;
+    pages[currentPage].heading = heading.value;
+    pages[currentPage].entry = entry.value;
+    pages[currentPage].updatedAt = new Date().toISOString();
+    persistDiaryPages();
 }
 /*-------------SAVE BUTTON-------------*/
 savePage.addEventListener("click", () => {
@@ -113,53 +162,106 @@ previous.addEventListener("click", () => {
 /*------------------NEW PAGE-----------------*/
 newPage.addEventListener("click", () => {
     saveCurrentPage();
-    pages.push({
-        heading: "",
-        entry: "",
-        date: getDate()
-    });
+    pages.push(createBlankPage());
     currentPage = pages.length - 1;
     displayPage();
-    localStorage.setItem(
-        "diaryPages",
-        JSON.stringify(pages)
-    );
+    persistDiaryPages();
+    document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "diary" } }));
 });
 /*--------DELETE PAGE----------------*/
 deletePage.addEventListener("click", () => {
-    if (!confirm(
-        "Delete this diary page?"
-    )) {
+    if (!confirm("Delete this diary page?")) {
         return;
     }
-    pages.splice(currentPage, 1);
-    if (pages.length === 0) {
-        pages.push({
-            heading: "",
-            entry: "",
-            date: getDate()
-        });
-    }
-    if (currentPage >= pages.length) {
-        currentPage =pages.length - 1;
-    }
-    localStorage.setItem(
-        "diaryPages",
-        JSON.stringify(pages)
-    );
-    displayPage();
+    deleteEntryById(pages[currentPage].id);
 });
+
+function openEntryById(id) {
+    saveCurrentPage();
+    const index = pages.findIndex((p) => p.id === id);
+    if (index === -1) return false;
+    currentPage = index;
+    displayPage();
+    navigateTo("diary");
+    return true;
+}
+
+function deleteEntryById(id) {
+    const index = pages.findIndex((p) => p.id === id);
+    if (index === -1) return false;
+    pages.splice(index, 1);
+    if (pages.length === 0) {
+        pages.push(createBlankPage());
+        currentPage = 0;
+    } else if (currentPage >= pages.length) {
+        currentPage = pages.length - 1;
+    } else if (index < currentPage) {
+        currentPage = Math.max(0, currentPage - 1);
+    }
+    persistDiaryPages();
+    displayPage();
+    document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "diary" } }));
+    return true;
+}
+
+function updateEntryTags(id, tags) {
+    const index = pages.findIndex((p) => p.id === id);
+    if (index === -1) return false;
+    const cleanTags = Array.from(new Set((tags || []).map((t) => String(t).trim()).filter(Boolean)));
+    pages[index].tags = cleanTags;
+    pages[index].updatedAt = new Date().toISOString();
+    persistDiaryPages();
+    document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "diary" } }));
+    return true;
+}
+
+function updateEntryFavorite(id, isFavorite) {
+    const index = pages.findIndex((p) => p.id === id);
+    if (index === -1) return false;
+    pages[index].favorite = Boolean(isFavorite);
+    pages[index].updatedAt = new Date().toISOString();
+    persistDiaryPages();
+    displayPage();
+    document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "diary" } }));
+    return true;
+}
+
+window.VintageDiary.diaryApp = {
+    getPages: () => pages.slice(),
+    getCurrentPage: () => pages[currentPage] || null,
+    getCurrentIndex: () => currentPage,
+    createNewPage: () => {
+        saveCurrentPage();
+        const fresh = createBlankPage();
+        pages.push(fresh);
+        currentPage = pages.length - 1;
+        persistDiaryPages();
+        displayPage();
+        navigateTo("diary");
+        document.dispatchEvent(new CustomEvent("vintage:data-changed", { detail: { source: "diary" } }));
+        return fresh;
+    },
+    saveCurrentPage,
+    openEntryById,
+    deleteEntryById,
+    updateEntryTags,
+    updateEntryFavorite,
+    navigateTo
+};
+
 displayPage();
 /* ============ UNIFIED NAVIGATION ============ */
 
 const scrapbookSection = document.getElementById("scrapbook");
 const moodsSection = document.getElementById("moods");
+const librarySection = document.getElementById("library");
 const openScrapbookButton = document.getElementById("openScrapbook");
 const backToDiaryButton = document.getElementById("backToDiary");
 
 function getViewMap() {
     return {
         diary,
+        library: librarySection,
         scrapbook: scrapbookSection,
         moods: moodsSection
     };

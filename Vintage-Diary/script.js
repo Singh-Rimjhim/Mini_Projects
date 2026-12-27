@@ -146,3 +146,25 @@ deletePage.addEventListener("click", () => {
     displayPage();
 });
 displayPage();
+/* ============ SCRAPBOOK NAVIGATION ============ */
+
+const scrapbookSection = document.getElementById("scrapbook");
+const openScrapbookButton =document.getElementById("openScrapbook");
+const backToDiaryButton = document.getElementById("backToDiary");
+
+function openScrapbook() {
+    diary.classList.add("hidden");
+    scrapbookSection.classList.remove("hidden");
+}
+
+function closeScrapbook() {
+    scrapbookSection.classList.add("hidden");
+    diary.classList.remove("hidden");
+}
+
+if (backToDiaryButton) {
+    backToDiaryButton.addEventListener("click", closeScrapbook);
+}
+if (openScrapbookButton) {
+    openScrapbookButton.addEventListener("click",openScrapbook);
+}

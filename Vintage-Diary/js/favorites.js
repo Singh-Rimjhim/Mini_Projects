@@ -113,6 +113,33 @@
         return collectFavorites(pages, memories);
     }
 
+    function renderFilters(allItems) {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("favoritesFilterHost");
+        if (!host) return;
+        const items = allItems || getAllFavoriteItems();
+        const diaryCount = items.filter((i) => i.type === "diary").length;
+        const scrapbookCount = items.filter((i) => i.type === "scrapbook").length;
+
+        const buttons = [
+            { key: "all", label: `All (${items.length})` },
+            { key: "diary", label: `Diary Entries (${diaryCount})` },
+            { key: "scrapbook", label: `Scrapbook (${scrapbookCount})` }
+        ];
+
+        host.innerHTML = buttons.map((b) => {
+            const active = state.filterType === b.key;
+            return `<button type="button" class="filter-chip ${active ? "active" : ""}" data-fav-filter="${b.key}" aria-pressed="${active ? "true" : "false"}">${b.label}</button>`;
+        }).join("");
+
+        host.querySelectorAll("[data-fav-filter]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.filterType = btn.dataset.favFilter;
+                renderFavorites();
+            });
+        });
+    }
+
     function renderFavorites() {
         if (typeof document === "undefined") return;
         const host = document.getElementById("favoritesListHost");
@@ -120,6 +147,7 @@
         if (!host) return;
         const storage = getStorage();
         const allItems = getAllFavoriteItems();
+        renderFilters(allItems);
         const items = filterFavoritesByType(allItems, state.filterType);
 
         if (countEl) {
@@ -191,9 +219,13 @@
             });
         }
         document.addEventListener("vintage:page-displayed", syncDiaryPageFavButton);
-        document.addEventListener("vintage:data-changed", () => {
+        document.addEventListener("vintage:data-changed", (event) => {
             syncDiaryPageFavButton();
             renderFavorites();
+            if (event.detail && event.detail.source === "scrapbook" && root.VintageDiary && root.VintageDiary.scrapbook) {
+                // Keep scrapbook cards synchronized if toggled from Favorites
+                root.VintageDiary.scrapbook.renderGallery();
+            }
         });
         document.addEventListener("vintage:view-changed", (event) => {
             if (event.detail && event.detail.view === "favorites") {

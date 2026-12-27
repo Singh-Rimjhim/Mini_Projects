@@ -16,11 +16,15 @@ let pages =
     JSON.parse(localStorage.getItem("diaryPages"))
     || [];
 let currentPage = 0;
+const appNav = document.getElementById("appNav");
 /*  OPEN DIARY */
 openDiary.addEventListener("click", () => {
     cover.classList.add("open");
     setTimeout(() => {
-        diary.classList.remove("hidden");
+        if (appNav) {
+            appNav.classList.remove("hidden");
+        }
+        navigateTo("diary");
     }, 700);
 });
 /*CREATE FIRST PAGE*/
@@ -146,27 +150,67 @@ deletePage.addEventListener("click", () => {
     displayPage();
 });
 displayPage();
-/* ============ SCRAPBOOK NAVIGATION ============ */
+/* ============ UNIFIED NAVIGATION ============ */
 
 const scrapbookSection = document.getElementById("scrapbook");
-const openScrapbookButton =document.getElementById("openScrapbook");
+const moodsSection = document.getElementById("moods");
+const openScrapbookButton = document.getElementById("openScrapbook");
 const backToDiaryButton = document.getElementById("backToDiary");
 
+function getViewMap() {
+    return {
+        diary,
+        scrapbook: scrapbookSection,
+        moods: moodsSection
+    };
+}
+
+function navigateTo(viewName) {
+    if (typeof saveCurrentPage === "function" && pages[currentPage]) {
+        saveCurrentPage();
+    }
+    const views = getViewMap();
+    const targetKey = views[viewName] ? viewName : "diary";
+    Object.keys(views).forEach((key) => {
+        const el = views[key];
+        if (!el) return;
+        if (key === targetKey) {
+            el.classList.remove("hidden");
+        } else {
+            el.classList.add("hidden");
+        }
+    });
+    if (appNav) {
+        appNav.querySelectorAll(".nav-btn").forEach((btn) => {
+            const isActive = btn.dataset.view === targetKey;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-current", isActive ? "page" : "false");
+        });
+    }
+    document.dispatchEvent(new CustomEvent("vintage:view-changed", { detail: { view: targetKey } }));
+}
+
 function openScrapbook() {
-    diary.classList.add("hidden");
-    scrapbookSection.classList.remove("hidden");
+    navigateTo("scrapbook");
 }
 
 function closeScrapbook() {
-    scrapbookSection.classList.add("hidden");
-    diary.classList.remove("hidden");
+    navigateTo("diary");
 }
 
+if (appNav) {
+    appNav.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => navigateTo(btn.dataset.view));
+    });
+}
+document.querySelectorAll("[data-view-target]").forEach((btn) => {
+    btn.addEventListener("click", () => navigateTo(btn.dataset.viewTarget));
+});
 if (backToDiaryButton) {
     backToDiaryButton.addEventListener("click", closeScrapbook);
 }
 if (openScrapbookButton) {
-    openScrapbookButton.addEventListener("click",openScrapbook);
+    openScrapbookButton.addEventListener("click", openScrapbook);
 }
 if (window.VintageDiary && window.VintageDiary.scrapbook) {
     window.VintageDiary.scrapbook.init();

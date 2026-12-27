@@ -939,6 +939,182 @@ body {
     }
 }
 
+/* ============ SHARED NAVIGATION & PANELS ============ */
+.app-nav {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: rgba(44, 27, 17, 0.92);
+    border: 1px solid rgba(197, 155, 109, 0.6);
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.app-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.app-nav.hidden {
+    display: none;
+}
+
+.nav-btn {
+    white-space: nowrap;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #e6cca2;
+    font-family: "Playfair Display", serif;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+}
+
+.nav-btn:hover {
+    background: rgba(215, 186, 141, 0.16);
+    color: #fff2d8;
+}
+
+.nav-btn.active {
+    background: #d7ba8d;
+    color: #362215;
+    border-color: #ead6b4;
+    font-weight: 600;
+}
+
+.nav-btn:focus-visible {
+    outline: 2px solid #f0d7ae;
+    outline-offset: 2px;
+}
+
+.vintage-panel {
+    width: min(1040px, 93vw);
+    height: calc(100vh - 96px);
+    margin-top: 52px;
+    overflow-y: auto;
+    padding: 40px 44px;
+    color: #49301f;
+    background:
+        radial-gradient(
+            circle at 15% 15%,
+            rgba(255, 255, 255, 0.3),
+            transparent 25%
+        ),
+        linear-gradient(
+            135deg,
+            #ead8b5,
+            #d8b987,
+            #ead6ae
+        );
+    border: 1px solid #aa8155;
+    box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.5),
+        inset 0 0 35px rgba(91, 52, 20, 0.2);
+}
+
+.vintage-panel::-webkit-scrollbar,
+.scrapbook::-webkit-scrollbar {
+    width: 7px;
+}
+
+.vintage-panel::-webkit-scrollbar-thumb,
+.scrapbook::-webkit-scrollbar-thumb {
+    background: rgba(94, 61, 30, 0.4);
+    border-radius: 10px;
+}
+
+.section-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.section-subtitle {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #72502f;
+    margin-bottom: 8px;
+}
+
+.section-header h2 {
+    font-family: "Caveat", cursive;
+    font-size: clamp(40px, 6vw, 62px);
+    font-weight: 600;
+    color: #49301f;
+    line-height: 1.05;
+}
+
+.section-description {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.back-btn {
+    display: block;
+    margin: 28px auto 0;
+    padding: 11px 22px;
+    border: 1px solid #aa8155;
+    background: #49301f;
+    color: #ead6b4;
+    font-family: "Playfair Display", serif;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.back-btn:hover {
+    background: #68452c;
+    transform: translateY(-2px);
+}
+
+/* Adjust existing diary and scrapbook spacing for top nav */
+.diary {
+    padding-top: 52px;
+}
+
+.scrapbook {
+    height: calc(100vh - 96px);
+    margin-top: 52px;
+}
+
+@media (max-width: 600px) {
+    .app-nav {
+        top: 8px;
+        padding: 5px 6px;
+        gap: 4px;
+    }
+
+    .nav-btn {
+        padding: 6px 10px;
+        font-size: 11.5px;
+    }
+
+    .vintage-panel,
+    .scrapbook {
+        height: calc(100vh - 74px);
+        margin-top: 44px;
+        padding: 24px 16px;
+    }
+
+    .diary {
+        padding-top: 44px;
+    }
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

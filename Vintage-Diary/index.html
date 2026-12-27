@@ -26,6 +26,13 @@
             <button id="openDiary">Open My Diary</button>
         </div>
     </section>
+
+    <nav id="appNav" class="app-nav hidden" aria-label="Diary navigation">
+        <button type="button" class="nav-btn active" data-view="diary">📖 Diary</button>
+        <button type="button" class="nav-btn" data-view="scrapbook">♡ Scrapbook</button>
+        <button type="button" class="nav-btn" data-view="moods">☾ Moods</button>
+    </nav>
+
     <main id="diary" class="diary hidden">
         <div class="book">
             <div class="page" id="page">
@@ -123,6 +130,26 @@
         <button id="backToDiary" type="button">
             ← Back to Diary
         </button>
+    </section>
+
+    <!-- Mood Tracker -->
+    <section id="moods" class="vintage-panel hidden" aria-label="Mood Tracker">
+        <div class="section-header">
+            <p class="section-subtitle">How does your heart feel today?</p>
+            <h2>Mood Tracker</h2>
+            <p class="section-description">
+                Capture the quiet weather of your days with a mood, a time stamp, and a gentle note.
+            </p>
+            <p id="moodCount" class="section-count">0 logged moods</p>
+        </div>
+
+        <div id="moodComposerHost" class="mood-composer-host"></div>
+        <div id="moodInsightsHost" class="mood-insights-host"></div>
+        <div id="moodHistoryHost" class="mood-history-host">
+            <p class="scrapbook-empty">Your mood reflections will appear here...</p>
+        </div>
+
+        <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
     </section>
 
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>

@@ -217,6 +217,7 @@
                 showMoodError("");
                 updateMoodCount();
                 renderComposer();
+                renderInsights();
                 renderHistory();
                 storage.showToast(`Mood logged at ${created.record.timeLabel}.`, "success");
             });
@@ -291,11 +292,171 @@
         bindHistoryClearFilter();
     }
 
+    function computeMoodStats(entries) {
+        const counts = {};
+        MOOD_OPTIONS.forEach((m) => {
+            counts[m.id] = 0;
+        });
+        entries.forEach((entry) => {
+            if (counts[entry.mood] !== undefined) {
+                counts[entry.mood] += 1;
+            }
+        });
+        const total = entries.length;
+        return MOOD_OPTIONS.map((m) => ({
+            ...m,
+            count: counts[m.id],
+            percent: total > 0 ? Math.round((counts[m.id] / total) * 100) : 0
+        })).sort((a, b) => b.count - a.count);
+    }
+
+    function buildCalendarMonth(entries, year, month) {
+        const firstDay = new Date(year, month, 1);
+        const startWeekday = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const byDate = {};
+
+        entries.forEach((entry) => {
+            if (!byDate[entry.isoDate]) {
+                byDate[entry.isoDate] = [];
+            }
+            byDate[entry.isoDate].push(entry);
+        });
+
+        const cells = [];
+        for (let i = 0; i < startWeekday; i++) {
+            cells.push({ empty: true });
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            const dayEntries = (byDate[iso] || []).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+            cells.push({
+                empty: false,
+                day,
+                iso,
+                entries: dayEntries,
+                latestMood: dayEntries.length > 0 ? getMoodMeta(dayEntries[0].mood) : null
+            });
+        }
+        return cells;
+    }
+
+    function renderInsights() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("moodInsightsHost");
+        if (!host) return;
+        const storage = getStorage();
+
+        const monthLabel = new Date(state.calendarYear, state.calendarMonth, 1).toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric"
+        });
+        const cells = buildCalendarMonth(state.entries, state.calendarYear, state.calendarMonth);
+        const stats = computeMoodStats(state.entries);
+        const maxCount = Math.max(1, ...stats.map((s) => s.count));
+        const todayIso = storage.getTodayISO();
+
+        host.innerHTML = `
+            <div class="mood-insights-grid">
+                <section class="mood-card" aria-label="Monthly mood calendar">
+                    <div class="calendar-header">
+                        <button type="button" class="icon-btn" id="moodCalPrev" aria-label="Previous month">‹</button>
+                        <h3>${storage.escapeHTML(monthLabel)}</h3>
+                        <button type="button" class="icon-btn" id="moodCalNext" aria-label="Next month">›</button>
+                    </div>
+                    <div class="calendar-weekdays" aria-hidden="true">
+                        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                    </div>
+                    <div class="calendar-grid">
+                        ${cells.map((cell) => {
+                            if (cell.empty) {
+                                return `<span class="calendar-cell calendar-empty" aria-hidden="true"></span>`;
+                            }
+                            const isToday = cell.iso === todayIso;
+                            const isSelected = cell.iso === state.filterDate;
+                            const hasMood = Boolean(cell.latestMood);
+                            const titleText = hasMood
+                                ? `${storage.formatDisplayDate(cell.iso)}: ${cell.entries.length} logged (${cell.latestMood.label})`
+                                : `${storage.formatDisplayDate(cell.iso)}: No mood logged`;
+                            const accentStyle = hasMood ? `style="--day-accent: ${cell.latestMood.color}"` : "";
+                            return `
+                                <button
+                                    type="button"
+                                    class="calendar-cell ${hasMood ? "has-mood" : ""} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
+                                    data-cal-date="${cell.iso}"
+                                    title="${storage.escapeHTML(titleText)}"
+                                    aria-label="${storage.escapeHTML(titleText)}"
+                                    ${accentStyle}
+                                >
+                                    <span class="cal-day-num">${cell.day}</span>
+                                    ${hasMood ? `<span class="cal-day-icon" aria-hidden="true">${cell.latestMood.icon}</span>` : ""}
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+                </section>
+
+                <section class="mood-card" aria-label="Mood summary chart">
+                    <h3 class="mood-card-title">Mood Summary</h3>
+                    ${state.entries.length === 0
+                        ? `<p class="mood-chart-empty">Log a few moods to see your emotional tapestry take shape.</p>`
+                        : `<div class="mood-chart">
+                            ${stats.map((item) => {
+                                const widthPct = Math.round((item.count / maxCount) * 100);
+                                return `
+                                    <div class="chart-row">
+                                        <span class="chart-label">${item.icon} ${storage.escapeHTML(item.label)}</span>
+                                        <div class="chart-track" aria-hidden="true">
+                                            <div class="chart-fill" style="width: ${item.count > 0 ? Math.max(widthPct, 6) : 0}%; background: ${item.color}"></div>
+                                        </div>
+                                        <span class="chart-value">${item.count} (${item.percent}%)</span>
+                                    </div>
+                                `;
+                            }).join("")}
+                        </div>`
+                    }
+                </section>
+            </div>
+        `;
+
+        const prevBtn = document.getElementById("moodCalPrev");
+        const nextBtn = document.getElementById("moodCalNext");
+        if (prevBtn) {
+            prevBtn.addEventListener("click", () => {
+                state.calendarMonth -= 1;
+                if (state.calendarMonth < 0) {
+                    state.calendarMonth = 11;
+                    state.calendarYear -= 1;
+                }
+                renderInsights();
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener("click", () => {
+                state.calendarMonth += 1;
+                if (state.calendarMonth > 11) {
+                    state.calendarMonth = 0;
+                    state.calendarYear += 1;
+                }
+                renderInsights();
+            });
+        }
+        host.querySelectorAll("[data-cal-date]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const dateVal = btn.dataset.calDate;
+                state.filterDate = state.filterDate === dateVal ? "" : dateVal;
+                renderInsights();
+                renderHistory();
+            });
+        });
+    }
+
     function bindHistoryClearFilter() {
         const btn = document.getElementById("clearMoodDateFilter");
         if (btn) {
             btn.addEventListener("click", () => {
                 state.filterDate = "";
+                renderInsights();
                 renderHistory();
             });
         }
@@ -312,6 +473,7 @@
         loadMoods();
         updateMoodCount();
         renderComposer();
+        renderInsights();
         renderHistory();
     }
 
@@ -323,7 +485,10 @@
         validateMoodInput,
         normalizeMoodEntry,
         createMoodRecord,
+        computeMoodStats,
+        buildCalendarMonth,
         getEntries,
+        renderInsights,
         renderHistory,
         init
     };

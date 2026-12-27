@@ -117,6 +117,7 @@
                         aria-label="Search diary entries"
                     >
                     <button type="button" id="libraryClearSearch" class="btn-secondary btn-sm">Clear</button>
+                    <button type="button" id="libraryNewEntry" class="btn-primary btn-sm">+ New Entry</button>
                 </div>
                 <div id="libraryFiltersExtra" class="library-filters-extra">
                     <label class="inline-field">
@@ -154,6 +155,13 @@
                 state.query = "";
                 if (searchInput) searchInput.value = "";
                 renderList();
+            });
+        }
+        const newEntryBtn = document.getElementById("libraryNewEntry");
+        if (newEntryBtn) {
+            newEntryBtn.addEventListener("click", () => {
+                const app = getDiaryApp();
+                if (app) app.createNewPage();
             });
         }
         const sortSelect = document.getElementById("librarySortSelect");
@@ -245,12 +253,49 @@
                             <h3 class="library-card-title">${safeTitle}</h3>
                             <p class="library-card-preview">${safePreview}</p>
                             ${tagHtml}
-                            <div class="library-card-actions"></div>
+                            <div class="library-card-actions">
+                                <button type="button" class="btn-primary btn-sm" data-action="open-entry" data-id="${safeId}">Open &amp; Edit</button>
+                                <div class="library-card-icon-actions">
+                                    <button type="button" class="icon-btn icon-btn-danger" data-action="delete-entry" data-id="${safeId}" aria-label="Delete diary entry" title="Delete">🗑</button>
+                                </div>
+                            </div>
                         </article>
                     `;
                 }).join("")}
             </div>
         `;
+        bindCardActions(host);
+    }
+
+    function bindCardActions(host) {
+        const storage = getStorage();
+        const app = getDiaryApp();
+        if (!app) return;
+
+        host.querySelectorAll("[data-action='open-entry']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const opened = app.openEntryById(btn.dataset.id);
+                if (!opened) {
+                    storage.showToast("Could not find that diary entry.", "error");
+                }
+            });
+        });
+
+        host.querySelectorAll("[data-action='delete-entry']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (typeof confirm === "function" && !confirm("Delete this diary entry permanently?")) {
+                    return;
+                }
+                const deleted = app.deleteEntryById(btn.dataset.id);
+                if (!deleted) {
+                    storage.showToast("Could not delete that diary entry.", "error");
+                    return;
+                }
+                storage.showToast("Diary entry deleted.", "info");
+                renderTagFilters();
+                renderList();
+            });
+        });
     }
 
     function renderTagFilters() {

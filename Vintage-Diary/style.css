@@ -1115,6 +1115,92 @@ body {
     }
 }
 
+/* ============ MOOD TRACKER ============ */
+.mood-form {
+    padding: 22px 24px;
+    background: rgba(255, 248, 232, 0.45);
+    border: 1px solid rgba(114, 80, 47, 0.35);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.mood-fieldset {
+    border: none;
+    padding: 0;
+}
+
+.mood-options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.mood-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 8px;
+    border: 1px solid rgba(114, 80, 47, 0.32);
+    border-radius: 4px;
+    background: rgba(255, 250, 240, 0.72);
+    color: #3f2a1a;
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.mood-option:hover {
+    border-color: var(--mood-accent, #8c5e33);
+    transform: translateY(-2px);
+    background: rgba(255, 252, 245, 0.96);
+}
+
+.mood-option.selected {
+    border: 2px solid var(--mood-accent, #8c5e33);
+    background: #fff9eb;
+    box-shadow: 0 6px 14px rgba(53, 35, 23, 0.16);
+    font-weight: 600;
+}
+
+.mood-option:focus-visible {
+    outline: 2px solid #8c5e33;
+    outline-offset: 2px;
+}
+
+.mood-icon {
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.mood-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(114, 80, 47, 0.45);
+    background: rgba(255, 250, 240, 0.85);
+    color: #3a2617;
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    border-radius: 2px;
+    resize: vertical;
+}
+
+.mood-form textarea:focus {
+    outline: 2px solid #8c5e33;
+    outline-offset: 1px;
+}
+
+.mood-form-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

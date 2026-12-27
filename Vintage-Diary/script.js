@@ -215,3 +215,6 @@ if (openScrapbookButton) {
 if (window.VintageDiary && window.VintageDiary.scrapbook) {
     window.VintageDiary.scrapbook.init();
 }
+if (window.VintageDiary && window.VintageDiary.moods) {
+    window.VintageDiary.moods.init();
+}

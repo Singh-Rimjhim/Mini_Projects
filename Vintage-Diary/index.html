@@ -32,6 +32,7 @@
         <button type="button" class="nav-btn" data-view="library">📚 Library</button>
         <button type="button" class="nav-btn" data-view="scrapbook">♡ Scrapbook</button>
         <button type="button" class="nav-btn" data-view="moods">☾ Moods</button>
+        <button type="button" class="nav-btn" data-view="letters">✉ Letters</button>
     </nav>
 
     <main id="diary" class="diary hidden">
@@ -176,12 +177,33 @@
         <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
     </section>
 
+    <!-- Letters to My Future Self -->
+    <section id="letters" class="vintage-panel hidden" aria-label="Letters to My Future Self">
+        <div class="section-header">
+            <p class="section-subtitle">Seal a whisper for the days ahead</p>
+            <h2>Letters to My Future Self</h2>
+            <p class="section-description">
+                Write a letter today and lock it behind a wax seal until the reveal date arrives.
+            </p>
+            <p id="lettersCount" class="section-count">0 scheduled letters</p>
+        </div>
+
+        <div id="lettersComposerHost" class="letters-composer-host"></div>
+        <div id="lettersReaderHost" class="letters-reader-host hidden"></div>
+        <div id="lettersShelfHost" class="letters-shelf-host">
+            <p class="scrapbook-empty">Your sealed and revealed letters will appear here...</p>
+        </div>
+
+        <button type="button" class="back-btn" data-view-target="diary">← Back to Diary</button>
+    </section>
+
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="js/storage.js"></script>
     <script src="js/scrapbook.js"></script>
     <script src="js/moods.js"></script>
     <script src="js/library.js"></script>
+    <script src="js/letters.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

@@ -289,6 +289,7 @@ displayPage();
 const scrapbookSection = document.getElementById("scrapbook");
 const moodsSection = document.getElementById("moods");
 const librarySection = document.getElementById("library");
+const lettersSection = document.getElementById("letters");
 const openScrapbookButton = document.getElementById("openScrapbook");
 const backToDiaryButton = document.getElementById("backToDiary");
 
@@ -297,7 +298,8 @@ function getViewMap() {
         diary,
         library: librarySection,
         scrapbook: scrapbookSection,
-        moods: moodsSection
+        moods: moodsSection,
+        letters: lettersSection
     };
 }
 
@@ -356,4 +358,7 @@ if (window.VintageDiary && window.VintageDiary.moods) {
 }
 if (window.VintageDiary && window.VintageDiary.library) {
     window.VintageDiary.library.init();
+}
+if (window.VintageDiary && window.VintageDiary.letters) {
+    window.VintageDiary.letters.init();
 }

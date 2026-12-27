@@ -238,6 +238,175 @@
         }
     }
 
+    function loadPrefs() {
+        const storage = getStorage();
+        const res = storage.readJSON(PREFS_KEY, null);
+        if (res.ok && res.value && typeof res.value === "object") {
+            if (typeof res.value.volume === "number" && res.value.volume >= 0 && res.value.volume <= 1) {
+                state.volume = res.value.volume;
+            }
+            if (typeof res.value.muted === "boolean") {
+                state.muted = res.value.muted;
+            }
+            if (typeof res.value.fontSize === "number" && res.value.fontSize >= 18 && res.value.fontSize <= 40) {
+                state.fontSize = res.value.fontSize;
+            }
+        }
+    }
+
+    function savePrefs() {
+        const storage = getStorage();
+        storage.writeJSON(PREFS_KEY, {
+            volume: state.volume,
+            muted: state.muted,
+            fontSize: state.fontSize
+        });
+    }
+
+    function ensureAudioElement() {
+        if (state.audioEl) return state.audioEl;
+        if (typeof Audio === "undefined") return null;
+        const el = new Audio();
+        el.loop = true;
+        el.preload = "metadata";
+        el.addEventListener("error", () => {
+            if (!state.isPlaying && getCurrentTrack().type !== "file") return;
+            state.isPlaying = false;
+            state.statusMessage = "Audio unavailable — switch track or upload audio";
+            getStorage().showToast("This audio file is empty or unavailable. Try Soft Rain, Warm Fireplace, or upload your own audio.", "error");
+            updatePlayerUI();
+        });
+        state.audioEl = el;
+        return el;
+    }
+
+    function stopFileAudio() {
+        if (state.audioEl) {
+            try { state.audioEl.pause(); } catch (_err) { /* ignore */ }
+        }
+    }
+
+    function applyVolume() {
+        const effective = state.muted ? 0 : state.volume;
+        if (state.audioEl) {
+            state.audioEl.volume = effective;
+        }
+        if (state.activeGainNode && state.audioCtx) {
+            state.activeGainNode.gain.setTargetAtTime(effective * 0.55, state.audioCtx.currentTime, 0.04);
+        }
+    }
+
+    function playCurrentTrack() {
+        const track = getCurrentTrack();
+        if (!track) return;
+        stopSynth();
+        stopFileAudio();
+
+        if (track.type === "synth") {
+            const started = startSynthTrack(track.preset);
+            if (!started.ok) {
+                state.isPlaying = false;
+                state.statusMessage = started.error;
+                getStorage().showToast(started.error, "error");
+            } else {
+                state.isPlaying = true;
+                state.statusMessage = "Playing";
+            }
+            updatePlayerUI();
+            return;
+        }
+
+        const audio = ensureAudioElement();
+        if (!audio) {
+            state.isPlaying = false;
+            state.statusMessage = "Audio playback unsupported";
+            updatePlayerUI();
+            return;
+        }
+        if (audio.getAttribute("data-src") !== track.src) {
+            audio.src = track.src;
+            audio.setAttribute("data-src", track.src);
+        }
+        audio.volume = state.muted ? 0 : state.volume;
+        state.statusMessage = "Loading...";
+        updatePlayerUI();
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(() => {
+                state.isPlaying = true;
+                state.statusMessage = "Playing";
+                updatePlayerUI();
+            }).catch(() => {
+                state.isPlaying = false;
+                state.statusMessage = "Audio unavailable — try next track or upload";
+                getStorage().showToast("Could not play this audio file (it may be empty or missing). Try Soft Rain or upload your own file.", "error");
+                updatePlayerUI();
+            });
+        } else {
+            state.isPlaying = true;
+            state.statusMessage = "Playing";
+            updatePlayerUI();
+        }
+    }
+
+    function pausePlayback() {
+        stopSynth();
+        stopFileAudio();
+        state.isPlaying = false;
+        state.statusMessage = "Paused";
+        updatePlayerUI();
+    }
+
+    function togglePlay() {
+        if (state.isPlaying) {
+            pausePlayback();
+        } else {
+            playCurrentTrack();
+        }
+    }
+
+    function nextTrack() {
+        state.currentTrackIndex = (state.currentTrackIndex + 1) % state.tracks.length;
+        state.statusMessage = "Ready";
+        if (state.isPlaying) {
+            playCurrentTrack();
+        } else {
+            updatePlayerUI();
+        }
+    }
+
+    function prevTrack() {
+        state.currentTrackIndex = (state.currentTrackIndex - 1 + state.tracks.length) % state.tracks.length;
+        state.statusMessage = "Ready";
+        if (state.isPlaying) {
+            playCurrentTrack();
+        } else {
+            updatePlayerUI();
+        }
+    }
+
+    function setVolume(value) {
+        const clamped = Math.max(0, Math.min(1, Number(value)));
+        if (Number.isNaN(clamped)) return state.volume;
+        state.volume = clamped;
+        if (clamped > 0 && state.muted) {
+            state.muted = false;
+        }
+        applyVolume();
+        savePrefs();
+        updatePlayerUI();
+        return state.volume;
+    }
+
+    function toggleMute() {
+        state.muted = !state.muted;
+        applyVolume();
+        savePrefs();
+        updatePlayerUI();
+        return state.muted;
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
@@ -246,6 +415,44 @@
             return;
         }
         state.initialized = true;
+        loadPrefs();
+
+        const playBtn = document.getElementById("ambientPlayBtn");
+        const prevBtn = document.getElementById("ambientPrevBtn");
+        const nextBtn = document.getElementById("ambientNextBtn");
+        const volumeInput = document.getElementById("ambientVolume");
+        const muteBtn = document.getElementById("ambientMuteBtn");
+        const fileInput = document.getElementById("ambientFileInput");
+
+        if (playBtn) playBtn.addEventListener("click", togglePlay);
+        if (prevBtn) prevBtn.addEventListener("click", prevTrack);
+        if (nextBtn) nextBtn.addEventListener("click", nextTrack);
+        if (muteBtn) muteBtn.addEventListener("click", toggleMute);
+        if (volumeInput) {
+            volumeInput.addEventListener("input", () => {
+                setVolume(Number(volumeInput.value) / 100);
+            });
+        }
+        if (fileInput) {
+            fileInput.addEventListener("change", () => {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                const added = addUserAudioFile(file);
+                fileInput.value = "";
+                if (added.ok && state.isPlaying) {
+                    playCurrentTrack();
+                }
+            });
+        }
+        if (typeof window !== "undefined") {
+            window.addEventListener("beforeunload", () => {
+                stopSynth();
+                stopFileAudio();
+                state.objectUrls.forEach((url) => {
+                    try { URL.revokeObjectURL(url); } catch (_err) { /* ignore */ }
+                });
+            });
+        }
         updatePlayerUI();
     }
 
@@ -255,6 +462,13 @@
         validateAudioFile,
         addUserAudioFile,
         getCurrentTrack,
+        playCurrentTrack,
+        pausePlayback,
+        togglePlay,
+        nextTrack,
+        prevTrack,
+        setVolume,
+        toggleMute,
         getState: () => ({
             currentTrackIndex: state.currentTrackIndex,
             isPlaying: state.isPlaying,

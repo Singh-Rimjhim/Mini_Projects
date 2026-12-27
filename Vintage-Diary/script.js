@@ -369,3 +369,6 @@ if (window.VintageDiary && window.VintageDiary.letters) {
 if (window.VintageDiary && window.VintageDiary.ambient) {
     window.VintageDiary.ambient.init();
 }
+if (window.VintageDiary && window.VintageDiary.favorites) {
+    window.VintageDiary.favorites.init();
+}

@@ -256,6 +256,7 @@
                             <div class="library-card-actions">
                                 <button type="button" class="btn-primary btn-sm" data-action="open-entry" data-id="${safeId}">Open &amp; Edit</button>
                                 <div class="library-card-icon-actions">
+                                    <button type="button" class="icon-btn fav-icon-btn ${item.favorite ? "is-favorite" : ""}" data-action="toggle-fav-entry" data-id="${safeId}" aria-label="${item.favorite ? "Remove diary bookmark" : "Bookmark diary entry"}" aria-pressed="${item.favorite ? "true" : "false"}" title="${item.favorite ? "Remove bookmark" : "Bookmark"}">${item.favorite ? "★" : "☆"}</button>
                                     <button type="button" class="icon-btn icon-btn-danger" data-action="delete-entry" data-id="${safeId}" aria-label="Delete diary entry" title="Delete">🗑</button>
                                 </div>
                             </div>
@@ -277,6 +278,15 @@
                 const opened = app.openEntryById(btn.dataset.id);
                 if (!opened) {
                     storage.showToast("Could not find that diary entry.", "error");
+                }
+            });
+        });
+
+        host.querySelectorAll("[data-action='toggle-fav-entry']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (root.VintageDiary && root.VintageDiary.favorites) {
+                    root.VintageDiary.favorites.toggleDiaryFavorite(btn.dataset.id);
+                    renderList();
                 }
             });
         });

@@ -2207,6 +2207,19 @@ body.focus-mode #entry {
     }
 }
 
+.fav-toggle-btn.is-favorite,
+.fav-icon-btn.is-favorite {
+    color: #9e6b17;
+    background: rgba(235, 196, 108, 0.35);
+    border-color: #c28e2b;
+    font-weight: 600;
+}
+
+.fav-icon-btn.is-favorite:hover {
+    background: #8a5c14;
+    color: #fff6de;
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

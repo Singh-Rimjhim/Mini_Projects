@@ -262,6 +262,51 @@
         }
     }
 
+    function renderReader() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("lettersReaderHost");
+        if (!host) return;
+        if (!state.openLetterId) {
+            host.innerHTML = "";
+            host.classList.add("hidden");
+            return;
+        }
+        const storage = getStorage();
+        const result = openLetterRecord(state.letters, state.openLetterId);
+        if (!result.ok) {
+            state.openLetterId = null;
+            host.innerHTML = "";
+            host.classList.add("hidden");
+            storage.showToast(result.error, "error");
+            return;
+        }
+        const letter = result.letter;
+        host.classList.remove("hidden");
+        host.innerHTML = `
+            <article class="letter-reader-card" aria-label="Revealed letter reader">
+                <div class="letter-reader-header">
+                    <div>
+                        <p class="section-subtitle">Unsealed Letter</p>
+                        <h3>${storage.escapeHTML(letter.title)}</h3>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" id="closeLetterReader">Close</button>
+                </div>
+                <p class="envelope-meta">
+                    Written on <strong>${storage.escapeHTML(storage.formatDisplayDate(letter.createdDate))}</strong>
+                    · Revealed on <strong>${storage.escapeHTML(storage.formatDisplayDate(letter.revealDate))}</strong>
+                </p>
+                <div class="letter-reader-body">${storage.escapeHTML(letter.body).replace(/\n/g, "<br>")}</div>
+            </article>
+        `;
+        const closeBtn = document.getElementById("closeLetterReader");
+        if (closeBtn) {
+            closeBtn.addEventListener("click", () => {
+                state.openLetterId = null;
+                renderReader();
+            });
+        }
+    }
+
     function renderShelf() {
         if (typeof document === "undefined") return;
         const host = document.getElementById("lettersShelfHost");
@@ -301,7 +346,12 @@
                         ? `<p class="envelope-lock-note">Sealed by time. Its words will unlock on ${revealLabel}.</p>`
                         : `<p class="envelope-ready-note">The seal is ready to be broken.</p>`
                     }
-                    <div class="envelope-actions"></div>
+                    <div class="envelope-actions">
+                        ${vm.locked
+                            ? `<button type="button" class="btn-secondary btn-sm" disabled aria-disabled="true">Sealed until ${revealLabel}</button>`
+                            : `<button type="button" class="btn-primary btn-sm" data-action="open-letter" data-id="${safeId}">Open Letter</button>`
+                        }
+                    </div>
                 </article>
             `;
         };
@@ -322,6 +372,21 @@
                 }
             </div>
         `;
+        host.querySelectorAll("[data-action='open-letter']").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const res = openLetterRecord(state.letters, btn.dataset.id);
+                if (!res.ok) {
+                    storage.showToast(res.error, "error");
+                    return;
+                }
+                state.openLetterId = btn.dataset.id;
+                renderReader();
+                const readerHost = document.getElementById("lettersReaderHost");
+                if (readerHost && readerHost.scrollIntoView) {
+                    readerHost.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            });
+        });
     }
 
     const state = {

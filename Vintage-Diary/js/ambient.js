@@ -407,6 +407,46 @@
         return state.muted;
     }
 
+    function applyFontSize(sizePx) {
+        const clamped = Math.max(18, Math.min(40, Math.round(Number(sizePx) || 26)));
+        state.fontSize = clamped;
+        if (typeof document !== "undefined") {
+            const entryEl = document.getElementById("entry");
+            const readout = document.getElementById("fontSizeReadout");
+            if (entryEl) {
+                entryEl.style.fontSize = `${clamped}px`;
+            }
+            if (readout) {
+                readout.textContent = `${clamped}px`;
+            }
+        }
+        savePrefs();
+        return clamped;
+    }
+
+    function setFocusMode(enabled) {
+        state.focusMode = Boolean(enabled);
+        if (typeof document !== "undefined") {
+            document.body.classList.toggle("focus-mode", state.focusMode);
+            const btn = document.getElementById("toggleFocusMode");
+            if (btn) {
+                btn.setAttribute("aria-pressed", state.focusMode ? "true" : "false");
+                btn.textContent = state.focusMode ? "✕ Exit Focus" : "✦ Focus Mode";
+            }
+            if (state.focusMode) {
+                const entryEl = document.getElementById("entry");
+                if (entryEl && typeof entryEl.focus === "function") {
+                    entryEl.focus();
+                }
+            }
+        }
+        return state.focusMode;
+    }
+
+    function toggleFocusMode() {
+        return setFocusMode(!state.focusMode);
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
@@ -423,11 +463,17 @@
         const volumeInput = document.getElementById("ambientVolume");
         const muteBtn = document.getElementById("ambientMuteBtn");
         const fileInput = document.getElementById("ambientFileInput");
+        const focusBtn = document.getElementById("toggleFocusMode");
+        const fontDecBtn = document.getElementById("fontDecreaseBtn");
+        const fontIncBtn = document.getElementById("fontIncreaseBtn");
 
         if (playBtn) playBtn.addEventListener("click", togglePlay);
         if (prevBtn) prevBtn.addEventListener("click", prevTrack);
         if (nextBtn) nextBtn.addEventListener("click", nextTrack);
         if (muteBtn) muteBtn.addEventListener("click", toggleMute);
+        if (focusBtn) focusBtn.addEventListener("click", toggleFocusMode);
+        if (fontDecBtn) fontDecBtn.addEventListener("click", () => applyFontSize(state.fontSize - 2));
+        if (fontIncBtn) fontIncBtn.addEventListener("click", () => applyFontSize(state.fontSize + 2));
         if (volumeInput) {
             volumeInput.addEventListener("input", () => {
                 setVolume(Number(volumeInput.value) / 100);
@@ -453,6 +499,7 @@
                 });
             });
         }
+        applyFontSize(state.fontSize);
         updatePlayerUI();
     }
 
@@ -469,6 +516,9 @@
         prevTrack,
         setVolume,
         toggleMute,
+        applyFontSize,
+        setFocusMode,
+        toggleFocusMode,
         getState: () => ({
             currentTrackIndex: state.currentTrackIndex,
             isPlaying: state.isPlaying,

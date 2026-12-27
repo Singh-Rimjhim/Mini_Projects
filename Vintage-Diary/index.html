@@ -39,7 +39,19 @@
         <div class="book">
             <div class="page" id="page">
                 <div class="page-inner">
-                    <div class="date" id="date"></div>
+                    <div class="page-topbar">
+                        <div class="page-topbar-actions">
+                            <button type="button" id="toggleFocusMode" class="page-tool-btn" aria-pressed="false" title="Distraction-free writing mode (Alt+F)">
+                                ✦ Focus Mode
+                            </button>
+                            <div class="font-size-controls" role="group" aria-label="Writing text size">
+                                <button type="button" id="fontDecreaseBtn" class="page-tool-btn" aria-label="Decrease writing text size" title="Smaller text">A−</button>
+                                <span id="fontSizeReadout" class="font-size-readout">26px</span>
+                                <button type="button" id="fontIncreaseBtn" class="page-tool-btn" aria-label="Increase writing text size" title="Larger text">A+</button>
+                            </div>
+                        </div>
+                        <div class="date" id="date"></div>
+                    </div>
 
                     <input type="text" id="heading" placeholder="Write your heading...">
                     <div class="heading-line"></div>

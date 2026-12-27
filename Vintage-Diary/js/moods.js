@@ -217,6 +217,7 @@
                 showMoodError("");
                 updateMoodCount();
                 renderComposer();
+                renderHistory();
                 storage.showToast(`Mood logged at ${created.record.timeLabel}.`, "success");
             });
         }
@@ -234,6 +235,72 @@
         }
     }
 
+    function renderHistory() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("moodHistoryHost");
+        if (!host) return;
+        const storage = getStorage();
+
+        const sorted = [...state.entries].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+        const filtered = state.filterDate
+            ? sorted.filter((entry) => entry.isoDate === state.filterDate)
+            : sorted;
+
+        const filterBanner = state.filterDate
+            ? `<div class="filter-banner">
+                    <span>Showing moods on <strong>${storage.escapeHTML(storage.formatDisplayDate(state.filterDate))}</strong></span>
+                    <button type="button" class="btn-secondary btn-sm" id="clearMoodDateFilter">Show All</button>
+               </div>`
+            : "";
+
+        if (filtered.length === 0) {
+            host.innerHTML = `
+                <h3 class="subsection-heading">Mood History</h3>
+                ${filterBanner}
+                <p class="scrapbook-empty">${state.filterDate ? "No moods logged on this date." : "Your mood reflections will appear here... Select a mood above to start tracking."}</p>
+            `;
+            bindHistoryClearFilter();
+            return;
+        }
+
+        host.innerHTML = `
+            <h3 class="subsection-heading">Mood History</h3>
+            ${filterBanner}
+            <div class="mood-history-list">
+                ${filtered.map((entry) => {
+                    const meta = getMoodMeta(entry.mood);
+                    const noteText = entry.note
+                        ? `<p class="mood-entry-note">${storage.escapeHTML(entry.note)}</p>`
+                        : `<p class="mood-entry-note mood-entry-note-empty">No reflection note added.</p>`;
+                    return `
+                        <article class="mood-entry-card" data-mood-entry-id="${storage.escapeHTML(entry.id)}" style="--mood-accent: ${meta.color}">
+                            <div class="mood-entry-badge" aria-hidden="true">${meta.icon}</div>
+                            <div class="mood-entry-content">
+                                <div class="mood-entry-header">
+                                    <span class="mood-entry-title">${storage.escapeHTML(meta.label)}</span>
+                                    <span class="mood-entry-time">${storage.escapeHTML(entry.dateLabel)} · ${storage.escapeHTML(entry.timeLabel)}</span>
+                                </div>
+                                ${noteText}
+                            </div>
+                            <div class="mood-entry-actions"></div>
+                        </article>
+                    `;
+                }).join("")}
+            </div>
+        `;
+        bindHistoryClearFilter();
+    }
+
+    function bindHistoryClearFilter() {
+        const btn = document.getElementById("clearMoodDateFilter");
+        if (btn) {
+            btn.addEventListener("click", () => {
+                state.filterDate = "";
+                renderHistory();
+            });
+        }
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
@@ -245,6 +312,7 @@
         loadMoods();
         updateMoodCount();
         renderComposer();
+        renderHistory();
     }
 
     const api = {
@@ -256,6 +324,7 @@
         normalizeMoodEntry,
         createMoodRecord,
         getEntries,
+        renderHistory,
         init
     };
 

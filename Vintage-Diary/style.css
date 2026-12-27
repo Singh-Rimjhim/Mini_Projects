@@ -1201,6 +1201,108 @@ body {
     flex-wrap: wrap;
 }
 
+.subsection-heading {
+    font-family: "Caveat", cursive;
+    font-size: 32px;
+    color: #49301f;
+    margin: 22px 0 12px;
+}
+
+.filter-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: rgba(255, 248, 232, 0.58);
+    border: 1px solid rgba(114, 80, 47, 0.35);
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+.mood-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mood-entry-card {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: rgba(255, 250, 240, 0.72);
+    border: 1px solid rgba(114, 80, 47, 0.25);
+    border-left: 5px solid var(--mood-accent, #8c5e33);
+    border-radius: 3px;
+    box-shadow: 0 4px 12px rgba(53, 35, 23, 0.08);
+}
+
+.mood-entry-badge {
+    font-size: 28px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.mood-entry-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.mood-entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.mood-entry-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #3a2617;
+}
+
+.mood-entry-time {
+    font-size: 12px;
+    color: #72502f;
+}
+
+.mood-entry-note {
+    font-family: "Caveat", cursive;
+    font-size: 21px;
+    color: #2f4369;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.mood-entry-note-empty {
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    font-style: italic;
+    color: #846545;
+}
+
+.mood-entry-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .mood-entry-card {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .mood-entry-actions {
+        align-self: flex-end;
+    }
+}
+
 /* ============ TOAST NOTIFICATIONS ============ */
 .toast-container {
     position: fixed;

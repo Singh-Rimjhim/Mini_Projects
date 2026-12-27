@@ -256,9 +256,72 @@
                 if (bodyInput) bodyInput.value = "";
                 if (dateInput) dateInput.value = minDate;
                 updateLettersCount();
+                renderShelf();
                 storage.showToast(`Letter sealed until ${storage.formatDisplayDate(created.record.revealDate)}.`, "success");
             });
         }
+    }
+
+    function renderShelf() {
+        if (typeof document === "undefined") return;
+        const host = document.getElementById("lettersShelfHost");
+        if (!host) return;
+        const storage = getStorage();
+
+        if (state.letters.length === 0) {
+            host.innerHTML = `<p class="scrapbook-empty">Your sealed and revealed letters will appear here... Write one above to send a note across time.</p>`;
+            return;
+        }
+
+        const viewModels = state.letters
+            .map((letter) => getLetterViewModel(letter))
+            .sort((a, b) => a.revealDate.localeCompare(b.revealDate));
+
+        const sealed = viewModels.filter((vm) => vm.locked);
+        const revealed = viewModels.filter((vm) => !vm.locked);
+
+        const renderCard = (vm) => {
+            const safeId = storage.escapeHTML(vm.id);
+            const safeTitle = storage.escapeHTML(vm.title);
+            const revealLabel = storage.escapeHTML(storage.formatDisplayDate(vm.revealDate));
+            const writtenLabel = storage.escapeHTML(storage.formatDisplayDate(vm.createdDate));
+            const countdownText = vm.locked
+                ? `Opens in ${vm.daysUntilReveal} ${vm.daysUntilReveal === 1 ? "day" : "days"}`
+                : "Ready to open";
+            return `
+                <article class="letter-envelope ${vm.locked ? "letter-locked" : "letter-revealed"}" data-letter-id="${safeId}">
+                    <div class="envelope-top">
+                        <span class="wax-seal" aria-hidden="true">${vm.locked ? "🔒" : "✉"}</span>
+                        <span class="letter-status-pill ${vm.locked ? "status-sealed" : "status-open"}">${countdownText}</span>
+                    </div>
+                    <h4 class="envelope-title">${safeTitle}</h4>
+                    <p class="envelope-meta">Written ${writtenLabel}</p>
+                    <p class="envelope-meta">Reveal date: <strong>${revealLabel}</strong></p>
+                    ${vm.locked
+                        ? `<p class="envelope-lock-note">Sealed by time. Its words will unlock on ${revealLabel}.</p>`
+                        : `<p class="envelope-ready-note">The seal is ready to be broken.</p>`
+                    }
+                    <div class="envelope-actions"></div>
+                </article>
+            `;
+        };
+
+        host.innerHTML = `
+            <div class="letters-group">
+                <h3 class="subsection-heading">Ready to Open (${revealed.length})</h3>
+                ${revealed.length === 0
+                    ? `<p class="letters-group-empty">No letters have reached their reveal date yet.</p>`
+                    : `<div class="letters-grid">${revealed.map(renderCard).join("")}</div>`
+                }
+            </div>
+            <div class="letters-group">
+                <h3 class="subsection-heading">Sealed Time Capsules (${sealed.length})</h3>
+                ${sealed.length === 0
+                    ? `<p class="letters-group-empty">You have no sealed letters waiting right now.</p>`
+                    : `<div class="letters-grid">${sealed.map(renderCard).join("")}</div>`
+                }
+            </div>
+        `;
     }
 
     const state = {
@@ -279,6 +342,7 @@
         loadLetters();
         updateLettersCount();
         renderComposer();
+        renderShelf();
     }
 
     const api = {
@@ -293,6 +357,7 @@
         openLetterRecord,
         normalizeLetter,
         createLetterRecord,
+        renderShelf,
         getLettersViewModels: (refDate) => state.letters.map((l) => getLetterViewModel(l, refDate)),
         init
     };

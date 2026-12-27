@@ -111,12 +111,126 @@
         }
     }
 
+    const MAX_DIMENSION = 800;
+    const JPEG_QUALITY = 0.78;
+
+    function compressDataUrl(dataUrl, mimeType, callback) {
+        if (typeof Image === "undefined" || typeof document === "undefined") {
+            callback(null, dataUrl);
+            return;
+        }
+        // Keep animated GIFs as-is when reasonably sized
+        if (mimeType === "image/gif" && dataUrl.length < 350000) {
+            callback(null, dataUrl);
+            return;
+        }
+        const img = new Image();
+        img.onload = () => {
+            try {
+                let width = img.naturalWidth || img.width;
+                let height = img.naturalHeight || img.height;
+                if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+                    const ratio = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+                    width = Math.max(1, Math.round(width * ratio));
+                    height = Math.max(1, Math.round(height * ratio));
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) {
+                    callback(null, dataUrl);
+                    return;
+                }
+                ctx.fillStyle = "#fbf5e9";
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+                const compressed = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+                callback(null, compressed.length < dataUrl.length ? compressed : dataUrl);
+            } catch (_err) {
+                callback(null, dataUrl);
+            }
+        };
+        img.onerror = () => {
+            callback("Could not decode the selected image. Please try another file.", null);
+        };
+        img.src = dataUrl;
+    }
+
+    function readAndCompressImage(file, callback) {
+        const validation = validateImageFile(file);
+        if (!validation.ok) {
+            callback(validation.error, null);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const rawData = typeof reader.result === "string" ? reader.result : "";
+            if (!rawData.startsWith("data:image/")) {
+                callback("The selected file could not be read as an image.", null);
+                return;
+            }
+            compressDataUrl(rawData, file.type, callback);
+        };
+        reader.onerror = () => {
+            callback("Failed to read the selected image file.", null);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function updatePreview() {
+        if (typeof document === "undefined") return;
+        const storage = getStorage();
+        const imgEl = document.getElementById("memoryPreviewImg");
+        const placeholderEl = document.getElementById("memoryPreviewPlaceholder");
+        const captionEl = document.getElementById("memoryPreviewCaption");
+        const dateEl = document.getElementById("memoryPreviewDate");
+        const captionInput = document.getElementById("memoryCaption");
+        const dateInput = document.getElementById("memoryDate");
+
+        if (imgEl && placeholderEl) {
+            if (state.pendingImageData) {
+                imgEl.src = state.pendingImageData;
+                imgEl.classList.remove("hidden");
+                placeholderEl.classList.add("hidden");
+            } else {
+                imgEl.removeAttribute("src");
+                imgEl.classList.add("hidden");
+                placeholderEl.classList.remove("hidden");
+            }
+        }
+        if (captionEl) {
+            const text = captionInput && captionInput.value.trim();
+            captionEl.textContent = text || "A cherished moment...";
+        }
+        if (dateEl) {
+            const dateVal = (dateInput && dateInput.value) || storage.getTodayISO();
+            dateEl.textContent = storage.formatDisplayDate(dateVal);
+        }
+    }
+
+    function resetForm() {
+        const storage = getStorage();
+        const fileInput = document.getElementById("memoryImage");
+        const captionInput = document.getElementById("memoryCaption");
+        const dateInput = document.getElementById("memoryDate");
+        state.pendingImageData = "";
+        state.pendingFileName = "";
+        if (fileInput) fileInput.value = "";
+        if (captionInput) captionInput.value = "";
+        if (dateInput) dateInput.value = storage.getTodayISO();
+        showFormError("");
+        updatePreview();
+    }
+
     function init() {
         if (typeof document === "undefined" || state.initialized) {
             return;
         }
         const form = document.getElementById("scrapbookForm");
         const dateInput = document.getElementById("memoryDate");
+        const captionInput = document.getElementById("memoryCaption");
+        const clearBtn = document.getElementById("clearMemoryBtn");
         if (!form) {
             return;
         }
@@ -129,19 +243,37 @@
         if (fileInput) {
             fileInput.addEventListener("change", () => {
                 const file = fileInput.files && fileInput.files[0];
-                const result = validateImageFile(file);
-                if (!result.ok) {
-                    showFormError(result.error);
-                    fileInput.value = "";
+                if (!file) {
+                    state.pendingImageData = "";
+                    updatePreview();
                     return;
                 }
                 showFormError("");
-                state.pendingFileName = file.name;
+                readAndCompressImage(file, (error, dataUrl) => {
+                    if (error) {
+                        showFormError(error);
+                        state.pendingImageData = "";
+                        fileInput.value = "";
+                        updatePreview();
+                        return;
+                    }
+                    state.pendingFileName = file.name;
+                    state.pendingImageData = dataUrl;
+                    updatePreview();
+                });
             });
+        }
+        if (captionInput) {
+            captionInput.addEventListener("input", updatePreview);
+        }
+        if (dateInput) {
+            dateInput.addEventListener("change", updatePreview);
+        }
+        if (clearBtn) {
+            clearBtn.addEventListener("click", resetForm);
         }
         form.addEventListener("submit", (event) => {
             event.preventDefault();
-            const captionInput = document.getElementById("memoryCaption");
             const check = validateMemoryInput({
                 imageData: state.pendingImageData,
                 caption: captionInput ? captionInput.value : "",
@@ -153,6 +285,7 @@
             }
             showFormError("");
         });
+        updatePreview();
     }
 
     const api = {

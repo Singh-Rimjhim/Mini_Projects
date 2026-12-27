@@ -96,6 +96,20 @@
                         <button type="button" id="clearMemoryBtn" class="btn-secondary">Clear</button>
                     </div>
                 </div>
+
+                <div class="scrapbook-preview-pane" aria-live="polite">
+                    <p class="preview-heading">Preview</p>
+                    <div id="memoryPreviewCard" class="polaroid-preview">
+                        <div class="polaroid-photo-frame">
+                            <img id="memoryPreviewImg" class="hidden" alt="Selected memory preview">
+                            <span id="memoryPreviewPlaceholder" class="preview-placeholder">
+                                Your photo preview will appear here
+                            </span>
+                        </div>
+                        <p id="memoryPreviewCaption" class="polaroid-caption">A cherished moment...</p>
+                        <span id="memoryPreviewDate" class="polaroid-date"></span>
+                    </div>
+                </div>
             </div>
         </form>
 
